@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.4</title>
+<title>The Flowery Stash Journal v0.4.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -160,7 +160,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.4";
+const VERSION = "0.4.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -395,7 +395,7 @@ $("#photoIn").addEventListener("change", async ev => {
     if (S.mode === "db") {
       const { blob } = await shrink(file); msg.textContent = "Uploading…";
       const path = `${S.uid}/${form.e.id}-${Date.now()}.jpg`;
-      const { error } = await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: true }); if (error) throw error;
+      const { error } = await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (error) throw error;
       form.e.photo = S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
     }
     else if (S.mode === "local") { const { canvas } = await shrink(file, 360, 0.7); form.e.photo = canvas.toDataURL("image/jpeg", 0.7); }
