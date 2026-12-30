@@ -258,7 +258,7 @@ async function sendLink(email) {
 }
 function signinHTML() {
   return `<div class="hero-band"><div class="top"><h1>Staff sign in</h1></div><div class="kicker">For The Flowery team</div></div>
-  <div class="signin">${S.sent ? `<p><b>Check your email.</b></p><p>We sent a sign-in link to ${esc(S.sent)}. Open it on this phone, in the same browser you're using now.</p><button class="btn" data-a="resend" style="margin-top:10px">Use a different email</button>`
+  <div class="signin">${S.sent ? `<p><b>Check your email.</b></p><p>We sent a sign-in email to ${esc(S.sent)}. Tap the link in it, or type the 6-digit code here (handy if you added the app to your Home Screen).</p><label for="code">Code</label><input class="f" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="border-color:var(--line);letter-spacing:4px"><button class="btn p" data-a="vcode" id="codeBtn" style="margin-top:14px;width:100%">Sign in</button><button class="btn" data-a="resend" style="margin-top:10px">Use a different email</button>`
     : `<p>Enter the email you were invited with and we'll send you a sign-in link.</p><label for="em">Email</label><input class="f" id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" style="border-color:var(--line)"><button class="btn p" data-a="sendlink" id="sendBtn" style="margin-top:14px;width:100%">Email me a sign-in link</button><p style="font-size:12px;margin-top:12px">Not invited yet? Ask a manager to add you.</p>`}</div>`;
 }
 
@@ -475,6 +475,13 @@ const A = {
     catch (e) { b.disabled = false; b.textContent = "Email me a sign-in link"; toast(/signups|not allowed|not found/i.test(e.message) ? "That email hasn't been invited yet. Ask a manager to add you." : /rate|seconds/i.test(e.message) ? "Too many emails just now. Wait a minute and try again." : "Couldn't send: " + e.message, 5); }
   },
   resend() { S.sent = false; render(); },
+  async vcode() {
+    const c = ($("#code").value || "").replace(/\D/g, ""); if (c.length < 6) return toast("Enter the code from the email.");
+    const b = $("#codeBtn"); b.disabled = true; b.textContent = "Checking…";
+    const { data, error } = await S.sb.auth.verifyOtp({ email: S.sent, token: c, type: "email" });
+    if (error) { b.disabled = false; b.textContent = "Sign in"; return toast(/expired|invalid/i.test(error.message) ? "That code didn't work or has expired." : "Couldn't sign in: " + error.message, 4); }
+    if (data.session) start(data.session);
+  },
   account(v, b, first) {
     openSheet(`<div class="bar">${first ? "<span style=\"width:80px\"></span>" : `<button class="btn" data-a="close">‹ Back</button>`}<h2>${first ? "Welcome" : "Account"}</h2><button class="btn p" data-a="savename" id="nameBtn">Save</button></div>
     <form onsubmit="return false"><fieldset><legend>Your name</legend><p style="color:var(--dim);font-size:12px;margin:0">${first ? "Pick the name your teammates will see on your shared entries." : "Shown on entries you share with the team."}</p>
@@ -499,7 +506,7 @@ const A = {
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
 document.addEventListener("input", ev => { if (ev.target.id === "q") { q = ev.target.value; const w = $("#listWrap"); if (w) w.innerHTML = listHTML(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort = ev.target.value; render(); } });
-document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); });
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#sheet").classList.contains("hide")) { if ($("#scanOv")) stopScan(); else closeSheet(); } });
 render(); initStore();
 window.__sj = { S, A, render, blank, saveEntry };
