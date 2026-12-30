@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.1</title>
+<title>The Flowery Stash Journal v0.7.2</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -182,6 +182,11 @@ small{font-size:11px}
 .scan .btn{position:absolute;bottom:30px}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#000;color:#fff;padding:11px 20px;border-radius:999px;font-size:13px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center;text-transform:uppercase;letter-spacing:.5px}
 #toast.on{opacity:1}
+.mstats{display:flex;gap:6px;flex:none}
+.mstats div{background:#fff;padding:4px 7px;text-align:center;min-width:44px}
+.mstats b{display:block;font-size:15px;line-height:1.1;color:var(--navy)}
+.mstats span{display:block;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
+.top{align-items:center}
 .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 0}
 .statgrid div{background:#fff;padding:12px 6px;text-align:center}
 .statgrid b{display:block;font-size:26px;color:var(--navy)}
@@ -202,7 +207,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.1";
+const VERSION = "0.7.2";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -479,7 +484,7 @@ function render() {
   if (tab === "journal") {
     const all = [...S.mine.values()], list = filtered(all);
     const avg = all.length ? (all.reduce((a, e) => a + (+e.rating || 0), 0) / all.filter(e => e.rating).length || 0) : 0;
-    h += `<div class="hero-band"><div class="top"><h1>My journal</h1></div><div class="kicker">${all.length ? "Every product you've sampled" : "Log what you sample"}</div>${all.length ? `<div class="statgrid"><div><b>${all.length}</b><span>entries</span></div><div><b>${new Set(all.map(e => (e.strain || "").toLowerCase()).filter(Boolean)).size}</b><span>strains</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>avg rating</span></div></div>` : ""}</div>`;
+    h += `<div class="hero-band"><div class="top"><h1>My journal</h1>${all.length ? `<div class="mstats"><div><b>${all.length}</b><span>entries</span></div><div><b>${new Set(all.map(e => (e.strain || "").toLowerCase()).filter(Boolean)).size}</b><span>strains</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>avg rating</span></div></div>` : ""}</div><div class="kicker">${all.length ? "Every product you've sampled" : "Log what you sample"}</div></div>`;
     if (S.mode === "local") h += `<div class="note">Can't reach the server right now, so entries are saving on this device only.</div>`;
     if (S.err) h += `<div class="note">Couldn't load your journal: ${esc(S.err)}</div>`;
     if (S.mode === "db" && (S.offline || OUT.length)) h += `<div class="note">${S.offline ? "You're offline. " : ""}${OUT.length ? `${OUT.length} change${OUT.length > 1 ? "s" : ""} saved on this phone ${S.offline ? "will sync when you're back online." : "syncing…"}` : "Your entries are saved on this phone and will sync when you're back online."}</div>`;
