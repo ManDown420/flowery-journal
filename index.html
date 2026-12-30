@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.6.2</title>
+<title>The Flowery Stash Journal v0.7</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -50,6 +50,37 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .entry.mine .author{color:var(--navy);font-weight:700}
 .entry.mine .author .av{background:var(--navy)}
 .entry.theirs{box-shadow:inset 5px 0 0 #c9ced6}
+.tag.team{background:var(--navy);color:#fff}
+.tag.pick{background:var(--thc);color:var(--navy);font-weight:700}
+.seg{display:flex;border:1px solid #000;margin:0 0 14px}
+.seg button{flex:1;border:0;background:#fff;padding:11px;text-transform:uppercase;letter-spacing:1px;font-size:12px;cursor:pointer}
+.seg button.on{background:#000;color:#fff}
+.fxpanel{background:#fff;padding:12px 12px 14px;margin:-4px 0 14px}
+.fxpanel h4{margin:4px 0 8px;font-size:12px;color:var(--navy);letter-spacing:1px;text-transform:uppercase}
+.fxpanel h4:not(:first-child){margin-top:14px}
+.fxpanel .chip{background:var(--bg);padding:7px 11px;font-size:12px}
+.fxpanel .chip.on{background:var(--navy)}
+.fxpanel .clr{border:0;background:none;color:var(--navy);text-decoration:underline;font-size:12px;margin-top:12px;padding:0;cursor:pointer}
+.eff{font-size:11px;color:var(--dim);margin-top:6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tavg{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tavg b{font-size:34px;color:var(--navy)}
+.tavg .stars{font-size:20px}
+.tavg small{color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.tcount{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tcount span{background:#fff;padding:6px 10px;font-size:12px;text-transform:uppercase;color:var(--navy)}
+.tcount span em{font-style:normal;color:var(--dim);margin-left:4px}
+.tlist{display:grid;gap:6px;margin-top:12px}
+.trow{display:flex;gap:10px;align-items:flex-start;background:#fff;padding:10px 12px;border:0;width:100%;text-align:left;cursor:pointer}
+.trow .av{flex:none;width:26px;height:26px;border-radius:50%;background:var(--slate);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.trow.me .av{background:var(--navy)}
+.trow div{flex:1;min-width:0}
+.trow b{font-weight:400;font-size:12px;text-transform:uppercase;color:var(--navy)}
+.trow p{margin:3px 0 0;font-size:12px;color:var(--slate);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sugg{display:flex;flex-direction:column;background:#fff;border-top:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.sugg:empty{display:none}
+.sg{border:0;background:#fff;text-align:left;padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
+.sg:active{background:var(--bg)}
+.sg small{color:var(--dim);margin-left:6px;font-size:11px;text-transform:uppercase}
 .legend{display:flex;gap:16px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin:0 0 12px}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:14px;height:14px;display:inline-block}
@@ -169,7 +200,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.6.2";
+const VERSION = "0.7";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -352,6 +383,39 @@ function signinHTML() {
 
 // ---------------------------------------------------------------- views
 let tab = "journal", q = "", ftype = "all", sort = "new", cur = null, form = null;
+let fview = "posts", fpick = false, fxOpen = false; const fx = new Set();
+// ---- team ratings: shared posts grouped by brand + product
+const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const pkey = e => norm(e.brand) + "|" + norm(e.product || e.strain);
+const tally = (list, f) => { const m = {}; list.forEach(e => (e[f] || []).forEach(x => m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+let TEAM = new Map();
+function buildTeam() {
+  const G = new Map();
+  for (const e of S.feed.values()) {
+    if (!norm(e.product || e.strain)) continue;
+    const k = pkey(e); let g = G.get(k);
+    if (!g) G.set(k, g = { k, entries: [] });
+    g.entries.push(e);
+  }
+  for (const g of G.values()) {
+    g.entries.sort((a, b) => (b.sharedAt || 0) - (a.sharedAt || 0));
+    const top = g.entries[0], r = g.entries.filter(e => +e.rating);
+    Object.assign(g, { name: top.product || top.strain, brand: top.brand, strain: top.strain, lean: top.lean, type: top.type, photo: g.entries.find(e => imgURL(e)) || null });
+    g.n = r.length; g.avg = r.length ? r.reduce((a, e) => a + +e.rating, 0) / r.length : 0;
+    g.people = new Set(g.entries.map(e => e.author)).size;
+    g.picks = g.entries.filter(e => e.pick); g.eff = tally(g.entries, "effects"); g.fla = tally(g.entries, "flavors");
+    g.latest = Math.max(...g.entries.map(e => e.sharedAt || 0));
+  }
+  TEAM = G; return G;
+}
+function matches(e) {
+  const s = q.trim().toLowerCase();
+  return (ftype === "all" || e.type === ftype) && (!fpick || e.pick)
+    && (!fx.size || [...fx].every(x => (e.effects || []).includes(x) || (e.flavors || []).includes(x)))
+    && (!s || [e.product, e.brand, e.strain, e.lean, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" ")].join(" ").toLowerCase().includes(s));
+}
+// a product group matches when the team's posts on it, taken together, match
+const groupAsEntry = g => ({ type: g.type, product: g.name, brand: g.brand, strain: g.strain, lean: g.lean, pick: g.picks.length > 0, effects: g.eff.map(x => x[0]), flavors: g.fla.map(x => x[0]), thoughts: g.entries.map(e => e.thoughts || "").join(" ") });
 function entryCard(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
   const author = feed ? authorHTML(e.author) : "";
@@ -359,26 +423,55 @@ function entryCard(e, feed) {
   return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
     <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : t[2]}</div>
     <div class="einfo">${author}<b>${esc(e.product || e.strain || t[1])}</b><div class="sub">${esc([e.brand, e.strain && e.product ? e.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
-    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
+    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
+}
+function teamTag(e) { const g = TEAM.get(pkey(e)); return g && g.n >= 2 ? `<span class="tag team">Team ★ ${g.avg.toFixed(1)} · ${g.n}</span>` : ""; }
+function productCard(g) {
+  const t = TYPE[g.type] || TYPE.other, img = g.photo && imgURL(g.photo);
+  return `<button class="entry theirs" data-a="openprod" data-v="${esc(g.k)}">
+    <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : t[2]}</div>
+    <div class="einfo"><b>${esc(g.name)}</b><div class="sub">${esc([g.brand, g.strain && g.strain !== g.name ? g.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
+    <div class="meta">${g.lean ? `<span class="lean ${esc(g.lean)}">${esc(g.lean)}</span>` : ""}${g.n ? `<span class="stars">${starsTxt(g.avg)}</span><span class="tag team">${g.avg.toFixed(1)} · ${g.n} rating${g.n > 1 ? "s" : ""}</span>` : `<span class="tag">Not rated</span>`}${g.picks.length ? `<span class="tag pick">★ Pick${g.picks.length > 1 ? " ×" + g.picks.length : ""}</span>` : ""}</div>
+    ${g.eff.length ? `<div class="eff">${esc(g.eff.slice(0, 3).map(x => x[0]).join(" · "))}</div>` : ""}</div></button>`;
+}
+function teamHTML(g, skipId) {
+  if (!g) return "";
+  const others = g.entries.filter(x => x.id !== skipId);
+  if (skipId && !others.length) return "";
+  const names = list => [...new Set(list.map(e => e.author === S.uid ? "You" : (S.profiles[e.author] || {}).name || "Someone"))].join(", ");
+  return `<div class="sec"><h3>Team take</h3>
+    ${g.n ? `<div class="tavg"><b>${g.avg.toFixed(1)}</b><span class="stars">${starsTxt(g.avg)}</span><small>${g.n} rating${g.n > 1 ? "s" : ""} · ${g.people} ${g.people > 1 ? "people" : "person"}</small></div>` : `<p style="color:var(--dim);margin:0">No ratings yet.</p>`}
+    ${g.picks.length ? `<p style="margin:10px 0 0"><span class="tag pick">★ Staff pick</span> <small style="color:var(--slate)">${esc(names(g.picks))}</small></p>` : ""}
+    ${g.eff.length ? `<div class="tcount">${g.eff.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
+    ${g.fla.length ? `<div class="tcount">${g.fla.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
+    <div class="tlist">${(skipId ? others : g.entries).map(x => `<button class="trow ${x.author === S.uid ? "me" : ""}" data-a="openfeed" data-v="${esc(x.author + "/" + x.id)}"><span class="av">${esc(((x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "?")[0] || "?").toUpperCase())}</span><div><b>${esc(x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "Someone")}</b> ${x.rating ? `<span class="stars">${starsTxt(x.rating)}</span>` : ""}${x.pick ? ` <span class="tag pick">★</span>` : ""}${x.thoughts ? `<p>${esc(x.thoughts)}</p>` : ""}</div></button>`).join("")}</div></div>`;
 }
 function authorHTML(u) {
   const p = S.profiles[u] || {}, me = u === S.uid, name = me ? "You" : (p.name || "Someone");
   return `<div class="author"><span class="av">${p.photo && /^https:\/\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="">` : esc((name[0] || "?").toUpperCase())}</span>${esc(name)}</div>`;
 }
 function filtered(list) {
-  const s = q.trim().toLowerCase();
-  let a = list.filter(e => (ftype === "all" || e.type === ftype) && (!s || [e.product, e.brand, e.strain, e.lean, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" ")].join(" ").toLowerCase().includes(s)));
+  let a = list.filter(matches);
   a.sort(sort === "rating" ? (x, y) => (y.rating || 0) - (x.rating || 0) : sort === "name" ? (x, y) => String(x.product || x.strain).localeCompare(String(y.product || y.strain)) : (x, y) => (y.date || "").localeCompare(x.date || "") || (y.created || 0) - (x.created || 0));
   return a;
 }
 function filtersHTML() {
   return `<div class="search"><input id="q" type="search" placeholder="Search products, strains, effects…" value="${esc(q)}" autocomplete="off"><select id="sort"><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="rating" ${sort === "rating" ? "selected" : ""}>Top rated</option><option value="name" ${sort === "name" ? "selected" : ""}>A–Z</option></select></div>
-    <div class="pills"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div>`;
+    <div class="pills"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div>
+    <div class="pills"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Staff picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
+    ${fxOpen ? fxPanelHTML() : ""}`;
+}
+function fxPanelHTML() {
+  const src = tab === "journal" ? [...S.mine.values()] : [...S.feed.values()];
+  const ef = tally(src, "effects").map(x => x[0]), fl = tally(src, "flavors").map(x => x[0]);
+  const chip = x => `<button class="chip ${fx.has(x) ? "on" : ""}" data-a="fx" data-v="${esc(x)}">${esc(x)}</button>`;
+  return `<div class="fxpanel">${ef.length || fl.length ? "" : `<p style="margin:0;color:var(--dim);font-size:12px">No effects or flavors logged yet.</p>`}${ef.length ? `<h4>Effects</h4><div class="chips">${ef.map(chip).join("")}</div>` : ""}${fl.length ? `<h4>Flavors</h4><div class="chips">${fl.map(chip).join("")}</div>` : ""}<p style="margin:10px 0 0;color:var(--dim);font-size:11px">Pick several to find products with all of them.</p>${fx.size ? `<button class="clr" data-a="fxclear">Clear</button>` : ""}</div>`;
 }
 function render() {
   $("#t-journal").classList.toggle("on", tab === "journal"); $("#t-feed").classList.toggle("on", tab === "feed");
   const m = $("#main"); let h = "";
   const focusQ = document.activeElement && document.activeElement.id === "q";
+  buildTeam();
   if (S.mode === "signin" || S.mode === "loading") { document.querySelector("nav").hidden = true; m.innerHTML = S.mode === "loading" ? `<div class="empty">Loading…</div>` : signinHTML(); return; }
   document.querySelector("nav").hidden = false;
   if (tab === "journal") {
@@ -399,7 +492,7 @@ function render() {
       resolveProfiles([...new Set(all.map(e => e.author))]);
       h += `<p style="color:var(--dim);margin:0 0 12px;font-size:12px">Entries people chose to share. Turn on “Share with the community” on any of your entries to add it here.</p>`;
       if (all.some(e => e.author === S.uid)) h += `<div class="legend"><span><i style="background:#e3eaf2;box-shadow:inset 4px 0 0 var(--navy)"></i>Your posts</span><span><i style="background:#fff;box-shadow:inset 4px 0 0 #c9ced6"></i>Team</span></div>`;
-      if (all.length) h += filtersHTML();
+      if (all.length) h += `<div class="seg"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + filtersHTML();
       h += `<div id="listWrap">${listHTML()}</div>`;
     }
   }
@@ -414,7 +507,13 @@ function listHTML() {
         : list.length ? `<div class="list">${list.map(e => entryCard(e)).join("")}</div>` : `<div class="empty">No entries match.</div>`;
   }
   if (S.mode !== "db") return "";
-  const all = [...S.feed.values()], list = filtered(all).sort((a, b) => sort === "new" ? (b.sharedAt || 0) - (a.sharedAt || 0) : 0);
+  const all = [...S.feed.values()];
+  if (fview === "products" && S.feedLoaded && all.length) {
+    const gs = [...TEAM.values()].filter(g => matches(groupAsEntry(g)));
+    gs.sort(sort === "rating" ? (a, b) => b.avg - a.avg || b.n - a.n : sort === "name" ? (a, b) => String(a.name).localeCompare(String(b.name)) : (a, b) => b.latest - a.latest);
+    return gs.length ? `<div class="list">${gs.map(productCard).join("")}</div>` : `<div class="empty">No products match.</div>`;
+  }
+  const list = filtered(all).sort((a, b) => sort === "new" ? (b.sharedAt || 0) - (a.sharedAt || 0) : 0);
   return !S.feedLoaded ? `<div class="empty">Loading…</div>`
     : !all.length ? `<div class="empty"><div class="big">🌱</div><p>No one has shared anything yet. Be the first!</p></div>`
       : list.length ? `<div class="list">${list.map(e => entryCard(e, true)).join("")}</div>` : `<div class="empty">No entries match.</div>`;
@@ -431,8 +530,10 @@ function detailHTML(e, feed) {
     ${(e.effects || []).length ? `<div class="sec"><h3>Effects</h3><div class="chips">${e.effects.map(x => `<span class="chip ${NEG.includes(x) ? "neg on" : "on"}">${esc(x)}</span>`).join("")}</div></div>` : ""}
     ${(e.flavors || []).length ? `<div class="sec"><h3>Flavor</h3><div class="chips">${e.flavors.map(x => `<span class="chip on">${esc(x)}</span>`).join("")}</div></div>` : ""}
     ${e.thoughts ? `<div class="sec"><h3>Thoughts</h3><div class="thoughts">${esc(e.thoughts)}</div></div>` : ""}
+    ${teamHTML(TEAM.get(pkey(e)), e.id)}
     ${e.qr ? `<div class="sec"><h3>Product QR code</h3><div class="qrbox"><img id="qrimg" alt="QR code"><div class="txt">${/^https:\/\//i.test(e.qr) ? `<a href="${esc(e.qr)}" target="_blank" rel="noopener noreferrer">Open link ↗</a><br>` : ""}${esc(e.qr)}</div></div></div>` : ""}
-    ${feed ? "" : S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button class="tog ${e.shared ? "on" : ""}" data-a="toggleshare" aria-label="Share"></button></div>` : ""}
+    ${feed ? "" : S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button class="tog ${e.shared ? "on" : ""}" data-a="toggleshare" aria-label="Share"></button></div>
+      <div class="share" style="margin-top:8px;border-left:5px solid var(--thc)"><div><b>★ Staff pick</b><small>Recommend it to the team. Picks are marked in the feed and can be filtered.</small></div><button class="tog ${e.pick ? "on" : ""}" data-a="togglepick" aria-label="Staff pick"></button></div>` : ""}
     ${feed ? "" : `<div style="margin-top:20px"><button class="btn bad" data-a="del">Delete entry</button></div>`}
   </div></div>`;
 }
@@ -451,9 +552,9 @@ function editorHTML(e, isNew) {
   return `<div class="bar"><button class="btn" data-a="${isNew ? "close" : "canceledit"}">Cancel</button><h2>${isNew ? "New entry" : "Edit entry"}</h2><button class="btn p" data-a="save" id="saveBtn">Save</button></div>
   <form id="ef" onsubmit="return false">
     <fieldset><legend>What is it?</legend><div class="types">${TYPES.map(t => `<button type="button" class="chip ${e.type === t[0] ? "on" : ""}" data-a="type" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join("")}</div>
-      <label for="f-brand">Brand</label><input class="f" id="f-brand" name="brand" value="${esc(e.brand)}" placeholder="e.g. Cookies" autocomplete="off">
-      <label for="f-product">Product name</label><input class="f" id="f-product" name="product" value="${esc(e.product)}" placeholder="e.g. Cereal Milk 3.5g" autocomplete="off">
-      <label for="f-strain">Strain</label><input class="f" id="f-strain" name="strain" value="${esc(e.strain)}" placeholder="e.g. Blue Dream" autocomplete="off">
+      <label for="f-brand">Brand</label><input class="f" id="f-brand" name="brand" value="${esc(e.brand)}" placeholder="e.g. Cookies" autocomplete="off"><div class="sugg" id="sg-brand"></div>
+      <label for="f-product">Product name</label><input class="f" id="f-product" name="product" value="${esc(e.product)}" placeholder="e.g. Cereal Milk 3.5g" autocomplete="off"><div class="sugg" id="sg-product"></div>
+      <label for="f-strain">Strain</label><input class="f" id="f-strain" name="strain" value="${esc(e.strain)}" placeholder="e.g. Blue Dream" autocomplete="off"><div class="sugg" id="sg-strain"></div>
       <label>Leaning</label><div class="chips">${LEANS.map(l => `<button type="button" class="chip ${e.lean === l ? "on" : ""}" data-a="lean" data-v="${l}">${l}</button>`).join("")}</div>
       <div class="grid2"><div><label for="f-thc">THC (% or mg)</label><input class="f" id="f-thc" name="thc" value="${esc(e.thc)}" placeholder="24%" inputmode="decimal"></div><div><label for="f-cbd">CBD</label><input class="f" id="f-cbd" name="cbd" value="${esc(e.cbd)}" placeholder="<1%" inputmode="decimal"></div></div>
       <label for="f-date">Date tried</label><input class="f" id="f-date" name="date" type="date" value="${esc(e.date)}"></fieldset>
@@ -533,6 +634,39 @@ const A = {
   tab(v) { tab = v; q = ""; ftype = "all"; render(); scrollTo(0, 0); },
   new() { openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
+  fpick() { fpick = !fpick; render(); },
+  fxopen() { fxOpen = !fxOpen; render(); },
+  fx(v) { fx.has(v) ? fx.delete(v) : fx.add(v); render(); },
+  fxclear() { fx.clear(); render(); },
+  fview(v) { fview = v; render(); },
+  openprod(k) {
+    const g = TEAM.get(k); if (!g) return; const t = TYPE[g.type] || TYPE.other, img = g.photo && imgURL(g.photo);
+    cur = null; openSheet(`<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2></div>
+    <div class="detail"><div class="hero">${img ? `<img src="${esc(img)}" alt="">` : t[2]}</div><div class="dbody">
+    <h1>${esc(g.name)}</h1><div class="sub">${esc([g.brand, g.strain && g.strain !== g.name ? g.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
+    ${g.lean ? `<div class="meta" style="margin-top:10px"><span class="lean ${esc(g.lean)}">${esc(g.lean)}</span></div>` : ""}
+    ${teamHTML(g)}</div></div>`);
+  },
+  async togglepick(v, b) {
+    const e = Object.assign({}, cur.e); e.pick = !e.pick;
+    const autoShare = e.pick && !e.shared; if (autoShare) { e.shared = true; if (!e.sharedAt) e.sharedAt = Date.now(); }
+    b.classList.toggle("on", e.pick);
+    try { const ok = await saveEntry(e); cur.e = e; showDetail(e, false); toast(!ok ? "Saved on this phone. It'll sync when you're online." : e.pick ? (autoShare ? "Shared with the team as a staff pick ★" : "Marked as a staff pick ★") : "No longer a staff pick", ok ? 2.6 : 4); render(); }
+    catch (err) { b.classList.toggle("on", !e.pick); toast("Couldn't update the pick."); }
+  },
+  sugg(f, b) {
+    const inp = $("#f-" + f); if (!inp) return; inp.value = b.dataset.x; $("#sg-" + f).innerHTML = "";
+    if (f === "product") {   // fill in what the team already logged for this product
+      const brand = norm($("#f-brand").value), all = [...S.mine.values(), ...S.feed.values()].filter(e => norm(e.product) === norm(inp.value) && (!brand || norm(e.brand) === brand));
+      const src = all.sort((a, z) => (z.updated || z.sharedAt || 0) - (a.updated || a.sharedAt || 0))[0];
+      if (src) {
+        if (!$("#f-brand").value.trim() && src.brand) $("#f-brand").value = src.brand;
+        if (!$("#f-strain").value.trim() && src.strain) $("#f-strain").value = src.strain;
+        if (form && form.isNew && src.type && form.e.type !== src.type) { const tb = document.querySelector(`#sheet [data-a="type"][data-v="${src.type}"]`); if (tb) tb.click(); }
+        if (form && !form.e.lean && src.lean) { const lb = document.querySelector(`[data-a="lean"][data-v="${src.lean}"]`); if (lb) lb.click(); }
+      }
+    }
+  },
   open(id) { const e = S.mine.get(id); if (e) showDetail(e, false); },
   openfeed(k) { const e = S.feed.get(k); if (!e) return; const m = e.author === S.uid && S.mine.get(e.id); if (m) showDetail(m, false); else showDetail(e, true); },   // your own shared entries open with Edit and Delete
   async unfeed() {
@@ -645,6 +779,28 @@ const A = {
   },
 };
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
+// ---- suggestions from what you and the team have already logged, so names stay consistent
+function vocab(field, brand) {
+  const m = new Map();
+  for (const e of [...S.mine.values(), ...S.feed.values()]) {
+    const v = String(e[field] || "").trim(); if (!v) continue;
+    if (brand && norm(e.brand) !== norm(brand)) continue;
+    const k = norm(v), o = m.get(k) || { forms: {}, c: 0, brand: e.brand }; o.forms[v] = (o.forms[v] || 0) + 1; o.c++; m.set(k, o);
+  }
+  return [...m.values()].map(o => ({ v: Object.entries(o.forms).sort((a, b) => b[1] - a[1])[0][0], c: o.c, brand: o.brand }));
+}
+function showSugg(f) {
+  const inp = $("#f-" + f), box = $("#sg-" + f); if (!inp || !box) return;
+  const raw = inp.value.trim(), t = norm(raw); if (!t) { box.innerHTML = ""; return; }
+  const brand = f === "product" ? $("#f-brand").value.trim() : "";
+  let list = vocab(f, brand); if (f === "product" && brand && !list.some(o => norm(o.v).includes(t))) list = vocab(f);
+  list = list.filter(o => norm(o.v).includes(t) && o.v !== raw);
+  list.sort((a, b) => (norm(b.v).startsWith(t) - norm(a.v).startsWith(t)) || b.c - a.c);
+  box.innerHTML = list.slice(0, 5).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}</button>`).join("");
+}
+document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
+document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
+document.addEventListener("input", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
 document.addEventListener("input", ev => { if (ev.target.id === "q") { q = ev.target.value; const w = $("#listWrap"); if (w) w.innerHTML = listHTML(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort = ev.target.value; render(); } });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); if (ev.key === "Enter" && (ev.target.id === "lpw" || ev.target.id === "lid")) { ev.preventDefault(); A.pwlogin(); } });
