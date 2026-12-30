@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.4.1</title>
+<title>The Flowery Stash Journal v0.5</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -160,7 +160,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.4.1";
+const VERSION = "0.5";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -183,74 +183,147 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const imgURL = e => e.photo && /^(data:|https:)/.test(e.photo) ? e.photo : null;
 function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 
-// ---------------------------------------------------------------- storage: Supabase when signed in (staff only), this device if the server can't be reached
-const S = { mode: "loading", sb: null, uid: null, email: "", me: null, mine: new Map(), feed: new Map(), canWrite: true, loaded: false, feedLoaded: false, profiles: {}, sent: false };
+// ---------------------------------------------------------------- storage: Supabase when signed in (staff only)
+// Offline: every change is saved on the phone first and queued; the queue syncs whenever there's a connection.
+const S = { mode: "loading", sb: null, uid: null, email: "", me: null, live: false, offline: false, mine: new Map(), feed: new Map(), canWrite: true, loaded: false, feedLoaded: false, profiles: {}, sent: false };
 const LOCAL = "stash_journal_v1";
 function localLoad() { try { const a = JSON.parse(localStorage.getItem(LOCAL)) || []; a.forEach(e => S.mine.set(e.id, e)); } catch (e) { } }
 function localSave() { try { localStorage.setItem(LOCAL, JSON.stringify([...S.mine.values()])); } catch (e) { toast("Couldn't save on this device (storage full?)"); } }
+const K = () => "sj_" + S.uid;
+const isNet = err => !navigator.onLine || /fetch|network|load failed|timed? ?out|offline|connection/i.test(String((err && err.message) || err || ""));
+function cacheSave() { try { localStorage.setItem(K() + "_cache", JSON.stringify({ mine: [...S.mine.values()], feed: [...S.feed.entries()] })); } catch (e) { } }
+function cacheLoad() { try { const c = JSON.parse(localStorage.getItem(K() + "_cache")); if (c) { c.mine.forEach(e => S.mine.set(e.id, e)); c.feed.forEach(([k, e]) => S.feed.set(k, e)); S.loaded = S.feedLoaded = true; } } catch (e) { } }
+let OUT = [];
+function outLoad() { try { OUT = JSON.parse(localStorage.getItem(K() + "_out")) || []; } catch (e) { OUT = []; } }
+function outSave() { try { localStorage.setItem(K() + "_out", JSON.stringify(OUT)); return true; } catch (e) { toast("Phone storage is full, so this change couldn't be kept.", 5); return false; } }
+const pending = id => OUT.some(o => o.id === id);
+function queue(op) { OUT = OUT.filter(o => o.id !== op.id); OUT.push(op); return outSave(); }   // only the latest change per entry needs sending
+function overlay() { for (const o of OUT) { if (o.k === "save") S.mine.set(o.id, o.e); else S.mine.delete(o.id); } }
+
 async function initStore() {
   try { await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"); S.sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); }
-  catch (e) { S.mode = "local"; localLoad(); S.loaded = true; render(); return; }
+  catch (e) {
+    if (localStorage.getItem("sj_uid")) return startOffline();
+    S.mode = "local"; localLoad(); S.loaded = true; render(); return;
+  }
   S.sb.auth.onAuthStateChange((ev, ses) => {
-    if (ses && ses.user && ses.user.id !== S.uid) setTimeout(() => start(ses), 0);
+    if (ses && ses.user && !(S.live && ses.user.id === S.uid)) setTimeout(() => start(ses), 0);
     if (ev === "SIGNED_OUT") location.reload();
   });
-  const { data } = await S.sb.auth.getSession();
-  if (data.session) start(data.session);
+  let ses = null; try { ses = (await S.sb.auth.getSession()).data.session; } catch (e) { }
+  if (ses) start(ses);
+  else if (!navigator.onLine && localStorage.getItem("sj_uid")) startOffline();
   else if (S.mode === "loading") { S.mode = "signin"; render(); }
   const err = new URLSearchParams(location.hash.slice(1)).get("error_description");
   if (err) { toast(err.replace(/\+/g, " "), 6); history.replaceState(null, "", location.pathname); }
 }
-async function start(ses) {
-  if (S.uid === ses.user.id) return;
-  S.uid = ses.user.id; S.email = ses.user.email || ""; S.mode = "db";
-  if (/access_token|type=/.test(location.hash)) history.replaceState(null, "", location.pathname);
-  render();
-  await Promise.all([loadMine(), loadFeed(), loadMe()]);
-  S.sb.channel("feed-live").on("postgres_changes", { event: "*", schema: "public", table: "feed" }, () => { clearTimeout(start.t); start.t = setTimeout(loadFeed, 400); }).subscribe();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadMine(); loadFeed(); } });
+// opened with no connection: show the journal saved on this phone and queue changes
+function startOffline() {
+  S.uid = localStorage.getItem("sj_uid"); S.email = localStorage.getItem("sj_email") || ""; S.mode = "db"; S.offline = true;
+  try { S.me = JSON.parse(localStorage.getItem(K() + "_me")) || {}; } catch (e) { S.me = {}; }
+  S.profiles[S.uid] = { name: S.me.display_name || "" };
+  outLoad(); cacheLoad(); overlay(); S.loaded = S.feedLoaded = true; showAcct(); render();
+  addEventListener("online", () => location.reload(), { once: true });
 }
+async function start(ses) {
+  if (S.live && S.uid === ses.user.id) return;
+  if (S.uid && S.uid !== ses.user.id) { S.mine.clear(); S.feed.clear(); OUT = []; }
+  S.uid = ses.user.id; S.email = ses.user.email || ""; S.mode = "db"; S.live = true;
+  try { localStorage.setItem("sj_uid", S.uid); localStorage.setItem("sj_email", S.email); } catch (e) { }
+  if (/access_token|type=/.test(location.hash)) history.replaceState(null, "", location.pathname);
+  outLoad(); cacheLoad(); overlay(); render();
+  await Promise.all([loadMine(), loadFeed(), loadMe()]);
+  flush();
+  S.sb.channel("feed-live").on("postgres_changes", { event: "*", schema: "public", table: "feed" }, () => { clearTimeout(start.t); start.t = setTimeout(loadFeed, 400); }).subscribe();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncAll(); });
+  addEventListener("online", () => { S.offline = false; render(); syncAll(); });
+  addEventListener("offline", () => { S.offline = true; render(); });
+}
+async function syncAll() { await flush(); await Promise.all([loadMine(), loadFeed()]); }
 async function loadMine() {
-  const { data, error } = await S.sb.from("entries").select("id,data").order("updated_at", { ascending: false }).limit(2000);
-  if (error) { S.err = error.message; } else { S.mine.clear(); data.forEach(r => S.mine.set(r.id, Object.assign({}, r.data, { id: r.id }))); }
+  let res; try { res = await S.sb.from("entries").select("id,data").order("updated_at", { ascending: false }).limit(2000); } catch (e) { res = { error: e }; }
+  if (res.error) { if (isNet(res.error)) S.offline = true; else S.err = res.error.message; }
+  else { S.err = ""; S.mine.clear(); res.data.forEach(r => S.mine.set(r.id, Object.assign({}, r.data, { id: r.id }))); overlay(); cacheSave(); }
   S.loaded = true; if (tab === "journal") render();
 }
 async function loadFeed() {
-  const { data, error } = await S.sb.from("feed").select("id,user_id,data,updated_at").order("updated_at", { ascending: false }).limit(300);
-  if (!error) { S.feed.clear(); data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id }))); }
+  let res; try { res = await S.sb.from("feed").select("id,user_id,data,updated_at").order("updated_at", { ascending: false }).limit(300); } catch (e) { res = { error: e }; }
+  if (!res.error) { S.feed.clear(); res.data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id }))); cacheSave(); }
+  else if (isNet(res.error)) S.offline = true;
   S.feedLoaded = true; if (tab === "feed") render();
 }
+function showAcct() { const b = $("#acctBtn"); b.hidden = false; b.textContent = (((S.me && S.me.display_name) || S.email || "?")[0] || "?").toUpperCase(); }
 async function loadMe() {
-  const { data } = await S.sb.from("profiles").select("display_name").eq("id", S.uid).maybeSingle();
-  S.me = data || {}; S.profiles[S.uid] = { name: S.me.display_name || "" };
-  const b = $("#acctBtn"); b.hidden = false; b.textContent = ((S.me.display_name || S.email || "?")[0] || "?").toUpperCase();
-  if (!S.me.display_name) A.account(null, null, true);
+  let res; try { res = await S.sb.from("profiles").select("display_name").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
+  if (res.error) { try { S.me = JSON.parse(localStorage.getItem(K() + "_me")) || {}; } catch (e) { S.me = {}; } }
+  else { S.me = res.data || {}; try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { } }
+  S.profiles[S.uid] = { name: S.me.display_name || "" }; showAcct();
+  if (!res.error && !S.me.display_name) A.account(null, null, true);
 }
 const PRIVATE = ["price", "where"];   // never copied to the community feed
+// returns true when the change reached the server, false when it's waiting on this phone
 async function saveEntry(e) {
   e.updated = Date.now();
-  if (S.mode === "local") { S.mine.set(e.id, e); localSave(); return; }
-  const { error } = await S.sb.from("entries").upsert({ id: e.id, user_id: S.uid, data: e, updated_at: new Date().toISOString() });
-  if (error) throw error;
+  if (S.mode === "local") { S.mine.set(e.id, e); localSave(); return true; }
   S.mine.set(e.id, e);
+  if (!queue({ k: "save", id: e.id, e })) throw new Error("Phone storage is full");
+  cacheSave(); render();
+  return flush().then(() => !pending(e.id));
+}
+async function deleteEntry(id) {
+  if (S.mode === "local") { S.mine.delete(id); localSave(); return true; }
+  S.mine.delete(id); for (const k of [...S.feed.keys()]) if (k === S.uid + "/" + id) S.feed.delete(k);
+  if (!queue({ k: "del", id })) throw new Error("Phone storage is full");
+  cacheSave(); render();
+  return flush().then(() => !pending(id));
+}
+let flushing = null;
+function flush() {
+  if (flushing) return flushing;
+  const p = (async () => {
+    let did = false;
+    try {
+      while (OUT.length && S.sb && S.live && navigator.onLine) {
+        const op = OUT[0];
+        try { await runOp(op); did = true; OUT = OUT.filter(o => o !== op); outSave(); }
+        catch (err) {
+          if (isNet(err)) { S.offline = true; break; }
+          OUT = OUT.filter(o => o !== op); outSave(); toast("Couldn't sync a change: " + (err.message || err), 5);
+        }
+      }
+      if (!OUT.length) S.offline = !navigator.onLine;
+    } catch (e) { }
+    if (did) { cacheSave(); loadFeed(); }
+    render();
+  })();
+  flushing = p; p.finally(() => { if (flushing === p) flushing = null; });
+  return p;
+}
+async function runOp(op) {
+  const chk = r => { if (r.error) throw r.error; return r; };
+  if (op.k === "del") {
+    chk(await S.sb.from("entries").delete().eq("id", op.id));
+    chk(await S.sb.from("feed").delete().eq("id", op.id).eq("user_id", S.uid));
+    return;
+  }
+  let e = op.e;
+  if (e.photo && e.photo.startsWith("data:")) {   // photo taken while offline: upload it now
+    const blob = await (await fetch(e.photo)).blob(), path = `${S.uid}/${e.id}-${Date.now()}.jpg`;
+    chk(await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }));
+    e = Object.assign({}, e, { photo: S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl });
+    op.e = e; const m = S.mine.get(e.id); if (m && m.updated === e.updated) S.mine.set(e.id, e); outSave();
+  }
+  chk(await S.sb.from("entries").upsert({ id: e.id, user_id: S.uid, data: e, updated_at: new Date().toISOString() }));
   if (e.shared) {
     const pub = Object.assign({}, e); PRIVATE.forEach(k => delete pub[k]); delete pub.shared; pub.sharedAt = e.sharedAt || Date.now();
-    const r = await S.sb.from("feed").upsert({ id: e.id, user_id: S.uid, data: pub, updated_at: new Date().toISOString() }); if (r.error) throw r.error;
-  } else await unpublish(e.id);
-  loadFeed();
-}
-async function unpublish(id) { if (S.mode !== "db") return; await S.sb.from("feed").delete().eq("id", id).eq("user_id", S.uid); }
-async function deleteEntry(id) {
-  if (S.mode === "local") { S.mine.delete(id); localSave(); return; }
-  const { error } = await S.sb.from("entries").delete().eq("id", id); if (error) throw error;
-  S.mine.delete(id); await unpublish(id); loadFeed();
+    chk(await S.sb.from("feed").upsert({ id: e.id, user_id: S.uid, data: pub, updated_at: new Date().toISOString() }));
+  } else chk(await S.sb.from("feed").delete().eq("id", e.id).eq("user_id", S.uid));
 }
 async function resolveProfiles(ids) {
-  if (!S.sb || !ids.length) return;
+  if (!S.sb || !S.live || !ids.length) return;
   const need = ids.filter(i => !(i in S.profiles)); if (!need.length) return;
   need.forEach(i => S.profiles[i] = {});
-  const { data } = await S.sb.from("profiles").select("id,display_name").in("id", need);
-  (data || []).forEach(p => S.profiles[p.id] = { name: p.display_name || "" }); render();
+  try { const { data } = await S.sb.from("profiles").select("id,display_name").in("id", need); (data || []).forEach(p => S.profiles[p.id] = { name: p.display_name || "" }); render(); } catch (e) { need.forEach(i => delete S.profiles[i]); }
 }
 async function sendLink(email) {
   const { error } = await S.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
@@ -270,7 +343,7 @@ function entryCard(e, feed) {
   return `<button class="entry" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
     <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : t[2]}</div>
     <div class="einfo">${author}<b>${esc(e.product || e.strain || t[1])}</b><div class="sub">${esc([e.brand, e.strain && e.product ? e.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
-    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
+    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
 }
 function authorHTML(u) {
   const p = S.profiles[u] || {}, me = u === S.uid, name = me ? "You" : (p.name || "Someone");
@@ -298,12 +371,14 @@ function render() {
     h += `<div class="hero-band"><div class="top"><h1>My journal</h1></div><div class="kicker">${all.length ? "Every product you've sampled" : "Log what you sample"}</div>${all.length ? `<div class="statgrid"><div><b>${all.length}</b><span>entries</span></div><div><b>${new Set(all.map(e => (e.strain || "").toLowerCase()).filter(Boolean)).size}</b><span>strains</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>avg rating</span></div></div>` : ""}</div>`;
     if (S.mode === "local") h += `<div class="note">Can't reach the server right now, so entries are saving on this device only.</div>`;
     if (S.err) h += `<div class="note">Couldn't load your journal: ${esc(S.err)}</div>`;
+    if (S.mode === "db" && (S.offline || OUT.length)) h += `<div class="note">${S.offline ? "You're offline. " : ""}${OUT.length ? `${OUT.length} change${OUT.length > 1 ? "s" : ""} saved on this phone ${S.offline ? "will sync when you're back online." : "syncing…"}` : "Your entries are saved on this phone and will sync when you're back online."}</div>`;
     if (all.length) h += filtersHTML();
     h += `<div id="listWrap">${listHTML()}</div>`;
   } else {
     h += `<div class="hero-band"><div class="top"><h1>Community</h1></div><div class="kicker">What the team is sampling</div></div>`;
     if (S.mode !== "db") h += `<div class="empty"><div class="big">🌎</div><p>The community feed needs a connection to the server.</p></div>`;
     else {
+      if (S.offline) h += `<div class="note">You're offline, so this is the feed as it was last loaded.</div>`;
       const all = [...S.feed.values()];
       resolveProfiles([...new Set(all.map(e => e.author))]);
       h += `<p style="color:var(--dim);margin:0 0 12px;font-size:12px">Entries people chose to share. Turn on “Share with the community” on any of your entries to add it here.</p>`;
@@ -331,7 +406,7 @@ function listHTML() {
 function detailHTML(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
   const kv = [["Type", t[2] + " " + t[1]], ["Brand", e.brand], ["Strain", e.strain], ["Leaning", e.lean], ["THC", e.thc], ["CBD", e.cbd], ["Tried", fmtDate(e.date)], ["Price", feed ? "" : e.price], ["Bought at", feed ? "" : e.where]].filter(x => x[1]);
-  return `<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2>${feed ? (e.author !== S.uid ? `<button class="btn p" data-a="savecopy">Save to mine</button>` : "") : `<button class="btn" data-a="edit">Edit</button>`}</div>
+  return `<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2>${feed ? (e.author !== S.uid ? `<button class="btn p" data-a="savecopy">Save to mine</button>` : `<button class="btn bad" data-a="unfeed">Remove</button>`) : `<button class="btn" data-a="edit">Edit</button>`}</div>
   <div class="detail"><div class="hero">${img ? `<img src="${esc(img)}" alt="">` : t[2]}</div><div class="dbody">
     ${feed ? authorHTML(e.author) : ""}<h1>${esc(e.product || e.strain || t[1])}</h1><div class="sub">${esc([e.brand, e.strain].filter(Boolean).join(" · "))}</div>
     ${e.rating ? `<div class="stars" style="font-size:22px;margin-top:6px">${starsTxt(e.rating)} <span style="color:var(--ink);font-size:15px;font-weight:800">${(+e.rating).toFixed(1)}</span></div>` : ""}
@@ -392,6 +467,8 @@ $("#photoIn").addEventListener("change", async ev => {
   const file = ev.target.files[0]; ev.target.value = ""; if (!file || !form) return;
   const msg = $("#photoMsg"); msg.textContent = "Processing…";
   try {
+    const offlinePhoto = async () => { const { canvas } = await shrink(file, 720, 0.72); form.e.photo = canvas.toDataURL("image/jpeg", 0.72); msg.textContent = "Photo saved on this phone. It'll upload when you're online."; };
+    if (S.mode === "db" && (!S.live || !navigator.onLine)) { await offlinePhoto(); $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; return; }
     if (S.mode === "db") {
       const { blob } = await shrink(file); msg.textContent = "Uploading…";
       const path = `${S.uid}/${form.e.id}-${Date.now()}.jpg`;
@@ -400,7 +477,10 @@ $("#photoIn").addEventListener("change", async ev => {
     }
     else if (S.mode === "local") { const { canvas } = await shrink(file, 360, 0.7); form.e.photo = canvas.toDataURL("image/jpeg", 0.7); }
     $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; msg.textContent = "Photo added.";
-  } catch (e) { msg.textContent = e && e.message ? "Couldn't add the photo: " + e.message : "Couldn't add the photo."; }
+  } catch (e) {
+    if (S.mode === "db" && isNet(e) && form) { try { const { canvas } = await shrink(file, 720, 0.72); form.e.photo = canvas.toDataURL("image/jpeg", 0.72); $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; msg.textContent = "Photo saved on this phone. It'll upload when you're online."; return; } catch (x) { } }
+    msg.textContent = e && e.message ? "Couldn't add the photo: " + e.message : "Couldn't add the photo.";
+  }
 });
 
 // ---------------------------------------------------------------- QR scanning
@@ -437,7 +517,13 @@ const A = {
   new() { openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
   open(id) { const e = S.mine.get(id); if (e) showDetail(e, false); },
-  openfeed(k) { const e = S.feed.get(k); if (e) showDetail(e, true); },
+  openfeed(k) { const e = S.feed.get(k); if (!e) return; const m = e.author === S.uid && S.mine.get(e.id); if (m) showDetail(m, false); else showDetail(e, true); },   // your own shared entries open with Edit and Delete
+  async unfeed() {
+    if (!confirm("Remove this from the community feed?")) return;
+    const id = cur.e.id;
+    try { const r = await S.sb.from("feed").delete().eq("id", id).eq("user_id", S.uid); if (r.error) throw r.error; S.feed.delete(S.uid + "/" + id); cacheSave(); closeSheet(); render(); toast("Removed from the feed"); }
+    catch (e) { toast(isNet(e) ? "You're offline. Try again when you're connected." : "Couldn't remove it: " + e.message, 4); }
+  },
   close() { closeSheet(); },
   edit() { const e = cur.e; closeSheet(); openEditor(e, false); },
   canceledit() { const id = form.e.id; closeSheet(); const e = S.mine.get(id); if (e) showDetail(e, false); },
@@ -455,18 +541,19 @@ const A = {
     if (!e.product && !e.strain && !e.brand) return toast("Add at least a product name, brand or strain.");
     if (e.shared && !e.sharedAt) e.sharedAt = Date.now();
     const btn = $("#saveBtn"); btn.disabled = true; btn.textContent = "Saving…";
-    try { await saveEntry(e); closeSheet(); render(); showDetail(S.mine.get(e.id), false); toast(form && form.isNew ? "Saved to your journal" : "Saved"); }
+    const isNew = form && form.isNew;
+    try { const ok = await saveEntry(e); closeSheet(); render(); showDetail(S.mine.get(e.id), false); toast(!ok ? "Saved on this phone. It'll sync when you're online." : isNew ? "Saved to your journal" : "Saved", ok ? 2.6 : 4); }
     catch (err) { btn.disabled = false; btn.textContent = "Save"; toast(err && err.message ? "Couldn't save: " + err.message : "Couldn't save. Check your connection and try again.", 4); }
   },
   async toggleshare(v, b) {
     const e = Object.assign({}, cur.e); e.shared = !e.shared; if (e.shared && !e.sharedAt) e.sharedAt = Date.now();
     b.classList.toggle("on", e.shared);
-    try { await saveEntry(e); cur.e = e; toast(e.shared ? "Shared with the community 🌎" : "No longer shared"); render(); }
+    try { const ok = await saveEntry(e); if (cur) cur.e = e; toast(!ok ? "Saved on this phone. Sharing will update when you're online." : e.shared ? "Shared with the community 🌎" : "No longer shared", ok ? 2.6 : 4); render(); }
     catch (err) { b.classList.toggle("on", !e.shared); toast("Couldn't update sharing."); }
   },
   async del() {
-    if (!confirm("Delete this entry for good?")) return;
-    const id = cur.e.id; try { await deleteEntry(id); closeSheet(); render(); toast("Deleted"); } catch (e) { toast("Couldn't delete."); }
+    if (!confirm(cur.e.shared ? "Delete this entry for good? It will also be removed from the community feed." : "Delete this entry for good?")) return;
+    const id = cur.e.id; try { const ok = await deleteEntry(id); closeSheet(); render(); toast(ok ? "Deleted" : "Deleted on this phone. It'll sync when you're online.", ok ? 2.6 : 4); } catch (e) { toast("Couldn't delete: " + e.message, 4); }
   },
   async sendlink() {
     const em = ($("#em").value || "").trim(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast("Enter your email address.");
@@ -495,7 +582,11 @@ const A = {
     if (error) return toast("Couldn't save: " + error.message, 4);
     S.me = { display_name: n }; S.profiles[S.uid] = { name: n }; $("#acctBtn").textContent = n[0].toUpperCase(); closeSheet(); render(); toast("Saved");
   },
-  async signout() { if (confirm("Sign out of the journal on this device?")) await S.sb.auth.signOut(); },
+  async signout() {
+    if (!confirm(OUT.length ? `${OUT.length} change${OUT.length > 1 ? "s haven't" : " hasn't"} synced yet and will be lost if you sign out. Sign out anyway?` : "Sign out of the journal on this device?")) return;
+    try { for (const k of ["_cache", "_out", "_me"]) localStorage.removeItem(K() + k); localStorage.removeItem("sj_uid"); localStorage.removeItem("sj_email"); } catch (e) { }
+    if (S.sb) { try { await S.sb.auth.signOut({ scope: "local" }); } catch (e) { } } location.reload();
+  },
   async savecopy() {
     const src = cur.e, e = Object.assign(blank(), JSON.parse(JSON.stringify(src)));
     delete e.author; delete e.sharedAt; e.id = uid8(); e.created = Date.now(); e.shared = false; e.date = today(); e.rating = 0; e.thoughts = ""; e.effects = []; e.flavors = [];
@@ -509,6 +600,7 @@ document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort 
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); });
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#sheet").classList.contains("hide")) { if ($("#scanOv")) stopScan(); else closeSheet(); } });
 render(); initStore();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
 window.__sj = { S, A, render, blank, saveEntry };
 </script>
 </body>
