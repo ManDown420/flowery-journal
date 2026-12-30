@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7</title>
+<title>The Flowery Stash Journal v0.7.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -98,13 +98,15 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .empty{text-align:center;color:var(--dim);padding:44px 10px}
 .empty .big{font-size:48px;filter:grayscale(1)}
 .empty b{text-transform:uppercase;color:var(--navy);letter-spacing:2px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#fff;border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#fafafa;box-shadow:0 -8px 20px rgba(0,0,0,.06);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav .in{display:flex;gap:6px;max-width:640px;width:100%;align-items:center}
-nav button{flex:1;border:0;background:transparent;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;font-family:Inter,system-ui,sans-serif;font-size:11px;font-weight:700;color:var(--slate);cursor:pointer;min-height:56px;text-transform:uppercase;letter-spacing:.5px}
-nav button span{font-size:22px;filter:grayscale(1);opacity:.7}
-nav button.on{color:#000}nav button.on span{opacity:1}
-nav button.add{flex:0 0 76px}
-nav button.add span{width:70px;height:70px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;margin-top:-34px;filter:none;opacity:1}
+/* bottom bar: thin line icons and bold sans labels in slate, like the store's Shop / Brands / Deals / Profile bar */
+nav button{flex:1;border:0;background:transparent;padding:4px;display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Roboto,Inter,"Helvetica Neue",Arial,system-ui,sans-serif;font-size:12px;font-weight:700;color:#4a5262;cursor:pointer;min-height:58px;text-transform:uppercase;letter-spacing:.3px}
+nav button svg{width:30px;height:30px}
+nav button.on{color:#1d2430}nav button.on svg{stroke-width:2.1}
+nav button.add{flex:0 0 84px}
+nav button.add span{width:72px;height:72px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;margin-top:-36px}
+nav button.add span svg{width:32px;height:32px}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;-webkit-overflow-scrolling:touch}
 .sheet.hide{display:none}
 .sheet .bar{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--bg);border-bottom:2px solid var(--line);z-index:2}
@@ -190,9 +192,9 @@ small{font-size:11px}
 <header class="hdr"><div class="t"><span class="lg"><i>THE</i>FLOWERY</span><span class="lg-sub">Staff stash journal</span></div><button class="acct" data-a="account" id="acctBtn" hidden></button></header>
 <main id="main"></main>
 <nav><div class="in">
-  <button data-a="tab" data-v="journal" id="t-journal"><span>📓</span>My journal</button>
-  <button class="add" data-a="new"><span>+</span></button>
-  <button data-a="tab" data-v="feed" id="t-feed"><span>🌎</span>Community</button>
+  <button data-a="tab" data-v="journal" id="t-journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14.5" height="18.4" rx="1.8"/><path d="M9 2.8v18.4M12.4 7.6h4M12.4 11h4"/></svg>My journal</button>
+  <button class="add" data-a="new" aria-label="New entry"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></span></button>
+  <button data-a="tab" data-v="feed" id="t-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.2" r="3.3"/><path d="M3 20c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8"/><path d="M15.6 5.1a3.2 3.2 0 0 1 0 6.2M17.3 14.5c2.2.7 3.7 2.7 3.7 5.5"/></svg>Community</button>
 </div></nav>
 <div id="sheet" class="sheet hide"></div>
 <div id="toast"></div>
@@ -200,7 +202,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7";
+const VERSION = "0.7.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
