@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.5</title>
+<title>The Flowery Stash Journal v0.6</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -160,7 +160,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.5";
+const VERSION = "0.6";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -208,6 +208,7 @@ async function initStore() {
   }
   S.sb.auth.onAuthStateChange((ev, ses) => {
     if (ses && ses.user && !(S.live && ses.user.id === S.uid)) setTimeout(() => start(ses), 0);
+    if (ev === "USER_UPDATED" && ses) S.hasPw = !!(ses.user.user_metadata && ses.user.user_metadata.has_password);
     if (ev === "SIGNED_OUT") location.reload();
   });
   let ses = null; try { ses = (await S.sb.auth.getSession()).data.session; } catch (e) { }
@@ -228,7 +229,7 @@ function startOffline() {
 async function start(ses) {
   if (S.live && S.uid === ses.user.id) return;
   if (S.uid && S.uid !== ses.user.id) { S.mine.clear(); S.feed.clear(); OUT = []; }
-  S.uid = ses.user.id; S.email = ses.user.email || ""; S.mode = "db"; S.live = true;
+  S.uid = ses.user.id; S.email = ses.user.email || ""; S.mode = "db"; S.live = true; S.hasPw = !!(ses.user.user_metadata && ses.user.user_metadata.has_password);
   try { localStorage.setItem("sj_uid", S.uid); localStorage.setItem("sj_email", S.email); } catch (e) { }
   if (/access_token|type=/.test(location.hash)) history.replaceState(null, "", location.pathname);
   outLoad(); cacheLoad(); overlay(); render();
@@ -254,11 +255,11 @@ async function loadFeed() {
 }
 function showAcct() { const b = $("#acctBtn"); b.hidden = false; b.textContent = (((S.me && S.me.display_name) || S.email || "?")[0] || "?").toUpperCase(); }
 async function loadMe() {
-  let res; try { res = await S.sb.from("profiles").select("display_name").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
+  let res; try { res = await S.sb.from("profiles").select("display_name,username").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
   if (res.error) { try { S.me = JSON.parse(localStorage.getItem(K() + "_me")) || {}; } catch (e) { S.me = {}; } }
   else { S.me = res.data || {}; try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { } }
   S.profiles[S.uid] = { name: S.me.display_name || "" }; showAcct();
-  if (!res.error && !S.me.display_name) A.account(null, null, true);
+  if (!res.error && (!S.me.display_name || !S.me.username || !S.hasPw)) A.account(null, null, true);
 }
 const PRIVATE = ["price", "where"];   // never copied to the community feed
 // returns true when the change reached the server, false when it's waiting on this phone
@@ -330,9 +331,14 @@ async function sendLink(email) {
   if (error) throw error;
 }
 function signinHTML() {
-  return `<div class="hero-band"><div class="top"><h1>Staff sign in</h1></div><div class="kicker">For The Flowery team</div></div>
-  <div class="signin">${S.sent ? `<p><b>Check your email.</b></p><p>We sent a sign-in email to ${esc(S.sent)}. Tap the link in it, or type the 6-digit code here (handy if you added the app to your Home Screen).</p><label for="code">Code</label><input class="f" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="border-color:var(--line);letter-spacing:4px"><button class="btn p" data-a="vcode" id="codeBtn" style="margin-top:14px;width:100%">Sign in</button><button class="btn" data-a="resend" style="margin-top:10px">Use a different email</button>`
-    : `<p>Enter the email you were invited with and we'll send you a sign-in link.</p><label for="em">Email</label><input class="f" id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" style="border-color:var(--line)"><button class="btn p" data-a="sendlink" id="sendBtn" style="margin-top:14px;width:100%">Email me a sign-in link</button><p style="font-size:12px;margin-top:12px">Not invited yet? Ask a manager to add you.</p>`}</div>`;
+  const head = `<div class="hero-band"><div class="top"><h1>Staff sign in</h1></div><div class="kicker">For The Flowery team</div></div>`;
+  if (S.sent) return head + `<div class="signin"><p><b>Check your email.</b></p><p>We sent a sign-in email to ${esc(S.sent)}. Tap the link in it, or type the 6-digit code here.</p><label for="code">Code</label><input class="f" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="border-color:var(--line);letter-spacing:4px"><button class="btn p" data-a="vcode" id="codeBtn" style="margin-top:14px;width:100%">Sign in</button><button class="btn" data-a="resend" style="margin-top:10px">Back</button></div>`;
+  if (S.linkMode) return head + `<div class="signin"><p>Enter the email you were invited with and we'll email you a sign-in link. Use this the first time you sign in, or if you forgot your password.</p><label for="em">Email</label><input class="f" id="em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" style="border-color:var(--line)"><button class="btn p" data-a="sendlink" id="sendBtn" style="margin-top:14px;width:100%">Email me a sign-in link</button><button class="btn" data-a="pwmode" style="margin-top:10px">Back</button></div>`;
+  return head + `<div class="signin"><form onsubmit="return false"><label for="lid">Username or email</label><input class="f" id="lid" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. eric.s" style="border-color:var(--line)">
+    <label for="lpw">Password</label><input class="f" id="lpw" type="password" autocomplete="current-password" style="border-color:var(--line)">
+    <button class="btn p" data-a="pwlogin" id="pwBtn" style="margin-top:14px;width:100%">Sign in</button></form>
+    <p style="font-size:12px;margin-top:16px">First time, or forgot your password? <a href="#" data-a="linkmode" style="color:var(--navy);font-weight:700">Email me a sign-in link</a></p>
+    <p style="font-size:12px">Not invited yet? Ask a manager to add you.</p></div>`;
 }
 
 // ---------------------------------------------------------------- views
@@ -562,6 +568,26 @@ const A = {
     catch (e) { b.disabled = false; b.textContent = "Email me a sign-in link"; toast(/signups|not allowed|not found/i.test(e.message) ? "That email hasn't been invited yet. Ask a manager to add you." : /rate|seconds/i.test(e.message) ? "Too many emails just now. Wait a minute and try again." : "Couldn't send: " + e.message, 5); }
   },
   resend() { S.sent = false; render(); },
+  linkmode() { S.linkMode = true; render(); },
+  pwmode() { S.linkMode = false; render(); },
+  async pwlogin() {
+    const id = ($("#lid").value || "").trim(), pw = $("#lpw").value;
+    if (!id || !pw) return toast("Enter your username and password.");
+    const b = $("#pwBtn"); b.disabled = true; b.textContent = "Signing in…";
+    const fail = m => { b.disabled = false; b.textContent = "Sign in"; toast(m, 4); };
+    try {
+      let email = id;
+      if (!id.includes("@")) {
+        const r = await S.sb.rpc("email_for_username", { u: id });
+        if (r.error) return fail(isNet(r.error) ? "You're offline. Connect to sign in." : "Couldn't look up that username: " + r.error.message);
+        if (!r.data) return fail("Wrong username or password.");
+        email = r.data;
+      }
+      const { data, error } = await S.sb.auth.signInWithPassword({ email, password: pw });
+      if (error) return fail(/invalid/i.test(error.message) ? "Wrong username or password." : /confirm/i.test(error.message) ? "Open your invite email first to activate your account." : "Couldn't sign in: " + error.message);
+      if (data.session) start(data.session);
+    } catch (e) { fail(isNet(e) ? "You're offline. Connect to sign in." : "Couldn't sign in."); }
+  },
   async vcode() {
     const c = ($("#code").value || "").replace(/\D/g, ""); if (c.length < 6) return toast("Enter the code from the email.");
     const b = $("#codeBtn"); b.disabled = true; b.textContent = "Checking…";
@@ -570,17 +596,39 @@ const A = {
     if (data.session) start(data.session);
   },
   account(v, b, first) {
-    openSheet(`<div class="bar">${first ? "<span style=\"width:80px\"></span>" : `<button class="btn" data-a="close">‹ Back</button>`}<h2>${first ? "Welcome" : "Account"}</h2><button class="btn p" data-a="savename" id="nameBtn">Save</button></div>
-    <form onsubmit="return false"><fieldset><legend>Your name</legend><p style="color:var(--dim);font-size:12px;margin:0">${first ? "Pick the name your teammates will see on your shared entries." : "Shown on entries you share with the team."}</p>
-    <label for="dn">Display name</label><input class="f" id="dn" maxlength="40" value="${esc((S.me && S.me.display_name) || "")}" placeholder="e.g. Eric R." autocomplete="nickname"></fieldset>
+    const me = S.me || {}, needPw = !S.hasPw;
+    openSheet(`<div class="bar">${first ? "<span style=\"width:80px\"></span>" : `<button class="btn" data-a="close">‹ Back</button>`}<h2>${first ? "Welcome" : "Account"}</h2><button class="btn p" data-a="saveacct" id="nameBtn">Save</button></div>
+    <form onsubmit="return false"><fieldset><legend>Your profile</legend>${first ? `<p style="color:var(--dim);font-size:12px;margin:0">Set up your sign-in so next time you can just use your username and password.</p>` : ""}
+    <label for="dn">Display name</label><input class="f" id="dn" maxlength="40" value="${esc(me.display_name || "")}" placeholder="e.g. Eric S." autocomplete="nickname">
+    <small style="color:var(--dim)">Shown on entries you share with the team.</small>
+    <label for="un">Username</label><input class="f" id="un" maxlength="20" value="${esc(me.username || "")}" placeholder="e.g. eric.s" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <small style="color:var(--dim)">3 to 20 letters, numbers, dots, dashes or underscores.</small></fieldset>
+    <fieldset><legend>${needPw ? "Create a password" : "Change password"}</legend>${needPw ? "" : `<p style="color:var(--dim);font-size:12px;margin:0">Leave blank to keep your current password.</p>`}
+    <label for="pw1">New password</label><input class="f" id="pw1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+    <label for="pw2">Type it again</label><input class="f" id="pw2" type="password" autocomplete="new-password"></fieldset>
     <fieldset><legend>Signed in</legend><p style="margin:0 0 14px;color:var(--slate)">${esc(S.email)}</p><button class="btn" type="button" data-a="signout">Sign out</button>
     <p style="color:var(--dim);font-size:11px;margin-top:18px">Stash Journal v${VERSION}</p></fieldset></form>`);
   },
-  async savename() {
-    const n = ($("#dn").value || "").trim().slice(0, 40); if (!n) return toast("Enter a name.");
-    const { error } = await S.sb.from("profiles").upsert({ id: S.uid, display_name: n, updated_at: new Date().toISOString() });
-    if (error) return toast("Couldn't save: " + error.message, 4);
-    S.me = { display_name: n }; S.profiles[S.uid] = { name: n }; $("#acctBtn").textContent = n[0].toUpperCase(); closeSheet(); render(); toast("Saved");
+  async saveacct() {
+    const n = ($("#dn").value || "").trim().slice(0, 40), u = ($("#un").value || "").trim().toLowerCase(), p1 = $("#pw1").value, p2 = $("#pw2").value;
+    if (!n) return toast("Enter a display name.");
+    if (!/^[a-z0-9._-]{3,20}$/.test(u)) return toast("Usernames are 3 to 20 letters, numbers, dots, dashes or underscores.", 4);
+    if (!S.hasPw && !p1) return toast("Create a password so you can sign in next time.", 4);
+    if (p1 && p1.length < 8) return toast("Passwords need at least 8 characters.");
+    if (p1 !== p2) return toast("The two passwords don't match.");
+    const btn = $("#nameBtn"); btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      const { error } = await S.sb.from("profiles").upsert({ id: S.uid, display_name: n, username: u, updated_at: new Date().toISOString() });
+      if (error) throw error.code === "23505" ? new Error("That username is taken. Try another.") : error;
+      S.me = { display_name: n, username: u }; S.profiles[S.uid] = { name: n };
+      try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { }
+      if (p1) {
+        const r = await S.sb.auth.updateUser({ password: p1, data: { has_password: true } });
+        if (r.error) throw /reauth|recent/i.test(r.error.message) ? new Error("For security, sign out and sign back in with an email link before changing your password.") : /same/i.test(r.error.message) ? new Error("That's already your password.") : r.error;
+        S.hasPw = true;
+      }
+      showAcct(); closeSheet(); render(); toast(p1 ? "Saved. You can now sign in with your username and password." : "Saved", p1 ? 4 : 2.6);
+    } catch (e) { btn.disabled = false; btn.textContent = "Save"; toast(isNet(e) ? "You're offline. Try again when you're connected." : (e.message || "Couldn't save."), 5); }
   },
   async signout() {
     if (!confirm(OUT.length ? `${OUT.length} change${OUT.length > 1 ? "s haven't" : " hasn't"} synced yet and will be lost if you sign out. Sign out anyway?` : "Sign out of the journal on this device?")) return;
@@ -597,7 +645,7 @@ const A = {
 document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
 document.addEventListener("input", ev => { if (ev.target.id === "q") { q = ev.target.value; const w = $("#listWrap"); if (w) w.innerHTML = listHTML(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort = ev.target.value; render(); } });
-document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); if (ev.key === "Enter" && (ev.target.id === "lpw" || ev.target.id === "lid")) { ev.preventDefault(); A.pwlogin(); } });
 addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#sheet").classList.contains("hide")) { if ($("#scanOv")) stopScan(); else closeSheet(); } });
 render(); initStore();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => { });
