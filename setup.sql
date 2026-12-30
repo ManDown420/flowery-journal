@@ -25,6 +25,10 @@ create table if not exists public.feed (
 );
 create index if not exists feed_updated_idx on public.feed (updated_at desc);
 
+-- Let signed-in staff use the tables (newer Supabase projects don't grant this automatically)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.entries, public.feed to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.entries  enable row level security;
 alter table public.feed     enable row level security;
