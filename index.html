@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.9.3</title>
+<title>The Flowery Stash Journal v0.9.4</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -261,7 +261,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "0.9.3";
+const VERSION = "0.9.4";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -631,7 +631,8 @@ async function drawQR(text) {
   try { await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"); const qr = qrcode(0, "M"); qr.addData(text); qr.make(); im.src = qr.createDataURL(4, 2); } catch (e) { im.remove(); }
 }
 function openSheet(html) { const s = $("#sheet"); s.innerHTML = html; s.classList.remove("hide"); s.scrollTop = 0; document.body.style.overflow = "hidden"; }
-function closeSheet() { $("#sheet").classList.add("hide"); $("#sheet").innerHTML = ""; document.body.style.overflow = ""; cur = null; form = null; stopScan(); }
+function closeSheet() { if (S.needSetup) { toast("Finish setting up your account first."); return; }   // first sign-in: name, store and password are required
+  $("#sheet").classList.add("hide"); $("#sheet").innerHTML = ""; document.body.style.overflow = ""; cur = null; form = null; stopScan(); }
 function showDetail(e, feed) { cur = { e, feed }; openSheet(detailHTML(e, feed)); if (e.qr) drawQR(e.qr); }
 
 // ---------------------------------------------------------------- editor
@@ -721,7 +722,7 @@ $("#qrIn").addEventListener("change", async ev => {
 // ---------------------------------------------------------------- actions
 const A = {
   tab(v) { tab = v; q = ""; sortOpen = scopeOpen = false; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
-  new() { openEditor(blank(), true); },
+  new() { if (S.needSetup) return A.account(null, null, true); openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
   fpick() { fpick = !fpick; render(); },
   fxopen() { fxOpen = !fxOpen; render(); },
@@ -831,6 +832,7 @@ const A = {
     if (data.session) start(data.session);
   },
   account(v, b, first) {
+    if (first) S.needSetup = true;
     const me = S.me || {}, needPw = !S.hasPw;
     openSheet(`<div class="bar">${first ? "<span style=\"width:80px\"></span>" : `<button class="btn" data-a="close">‹ Back</button>`}<h2>${first ? "Welcome" : "Account"}</h2><button class="btn p" data-a="saveacct" id="nameBtn">Save</button></div>
     <form onsubmit="return false"><fieldset><legend>Your profile</legend>${first ? `<p style="color:var(--dim);font-size:12px;margin:0">Pick your name and a password. Next time, sign in with your email and password.</p>` : ""}
@@ -862,7 +864,7 @@ const A = {
         if (r.error) throw /reauth|recent/i.test(r.error.message) ? new Error("For security, sign out and sign back in with an email link before changing your password.") : /same/i.test(r.error.message) ? new Error("That's already your password.") : r.error;
         S.hasPw = true;
       }
-      showAcct(); closeSheet(); if (moved) loadFeed(); render(); toast(p1 ? "Saved. Next time, sign in with your email and password." : "Saved", p1 ? 4 : 2.6);
+      S.needSetup = false; showAcct(); closeSheet(); if (moved) loadFeed(); render(); toast(p1 ? "Saved. Next time, sign in with your email and password." : "Saved", p1 ? 4 : 2.6);
     } catch (e) { btn.disabled = false; btn.textContent = "Save"; toast(isNet(e) ? "You're offline. Try again when you're connected." : (e.message || "Couldn't save."), 5); }
   },
   async signout() {
