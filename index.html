@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.7</title>
+<title>The Flowery Stash Journal v0.7.9</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -48,7 +48,11 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .pwrap::before{content:"";position:absolute;right:10px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid var(--navy);border-top:2px solid var(--navy);transform:rotate(45deg);z-index:1;pointer-events:none;transition:opacity .25s;animation:nudgeArrow 1.6s ease-in-out 3}
 .pwrap.end::after,.pwrap.end::before{opacity:0}
 @keyframes nudgeArrow{0%,100%{right:10px}50%{right:4px}}
-.prow2{margin-bottom:12px}
+.prow2{margin-bottom:12px;flex-wrap:wrap;overflow:visible;row-gap:6px}
+.prow2 .pill{font-size:11px;letter-spacing:.3px;padding:7px 10px}
+.prow2{gap:5px}
+
+.psort{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.pwrap::before{animation:none}}
 .pill{flex:none;border:1px solid #000;background:#fff;border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
 .pill.on{background:#000;color:#fff}
@@ -215,7 +219,7 @@ small{font-size:11px}
 .top.j{gap:8px}
 .top.j h1{flex:1 1 auto;min-width:0;letter-spacing:2px;font-size:20px}
 .top.j .iconbtn{width:40px;height:40px}
-@media (max-width:370px){.top.j h1{font-size:18px;letter-spacing:1px}.mstats div{flex-basis:42px;width:42px;padding:3px 0}}
+@media (max-width:370px){.top.j h1{font-size:17px;letter-spacing:1px}.mstats div{flex-basis:40px;width:40px;padding:3px 0}.mstats{gap:4px}}
 .mstats div{background:#fff;padding:4px 0;text-align:center;flex:0 0 48px;width:48px}
 .mstats b{display:block;font-size:15px;line-height:1.1;color:var(--navy)}
 .mstats span{display:block;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
@@ -240,7 +244,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.7";
+const VERSION = "0.7.9";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -500,12 +504,12 @@ function searchBtn() {
 }
 function searchRow() { return fsJust ? searchHTML().replace('<div class="search">', '<div class="search anim">') : searchHTML(); }
 function searchHTML() {
-  return `<div class="search"><input id="q" type="search" placeholder="Search products, strains, effects…" value="${esc(q)}" autocomplete="off"><select id="sort"><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="rating" ${sort === "rating" ? "selected" : ""}>Top rated</option><option value="name" ${sort === "name" ? "selected" : ""}>A–Z</option></select></div>`;
+  return `<div class="search"><input id="q" type="search" placeholder="Search products, strains, effects…" value="${esc(q)}" autocomplete="off"></div>`;
 }
 function filtersHTML() {
   return `
     <div class="pwrap"><div class="pills ptypes"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div></div>
-    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Staff picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
+    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button><button class="pill psort" data-a="sortcycle" aria-label="Change sort order">↕ ${sort === "rating" ? "Rating" : sort === "name" ? "A–Z" : "Newest"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
     ${fxOpen ? fxPanelHTML() : ""}`;
 }
 function fxPanelHTML() {
@@ -699,6 +703,7 @@ const A = {
   fx(v) { fx.has(v) ? fx.delete(v) : fx.add(v); render(); },
   fxclear() { fx.clear(); render(); },
   fview(v) { fview = v; render(); },
+  sortcycle() { sort = sort === "new" ? "rating" : sort === "rating" ? "name" : "new"; render(); },
   fsearch() { SO[tab] = !SO[tab]; if (!SO[tab] && q) q = ""; fsJust = SO[tab]; render(); fsJust = false; if (SO[tab]) { const i = $("#q"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 120); } },
   openprod(k) {
     const g = TEAM.get(k); if (!g) return; const t = TYPE[g.type] || TYPE.other, img = g.photo && imgURL(g.photo);
