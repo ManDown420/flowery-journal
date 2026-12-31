@@ -1,6 +1,6 @@
 # The Flowery Staff Stash Journal
 
-Staff journal for products sampled, with a shared team feed. Version 0.8.
+Staff journal for products sampled, with a shared team feed. Version 0.9.
 
 Live: https://mandown420.github.io/flowery-journal/
 
@@ -8,3 +8,5 @@ Backend: Supabase (tables `entries`, `feed`, `profiles`, bucket `photos`; see se
 
 
 Suggestion list: catalog.js (brands, strains with leaning, known products, naming patterns). Edit it to add or fix names.
+
+Upgrade for v0.9: run stores.sql once.

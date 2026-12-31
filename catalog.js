@@ -3,6 +3,8 @@
 // Edit freely: add a line, keep the spelling you want everyone to use.
 window.CATALOG = {
   updated: "2026-12-31",
+  // The Flowery NY locations (from the store's site); staff pick theirs under Account
+  stores: ["Bronx", "Brooklyn", "Chinatown", "East Village", "Haverstraw", "Midtown", "Newburgh", "Queens", "SoHo", "Staten Island", "Staten Island – Richmond Ave", "Upper West Side", "West Village"],
   brands: [
     "5Boro", "Alibi", "Ayrloom", "Branson", "Budcracker Blvd.", "Budega", "Camino", "Cannabals", "Cannatela", "Certz",
     "Chef for Higher", "Cookies", "DabGo", "Dank", "Doobie Labs", "DOJA", "Dr. Midtown", "Elev8 Seeds", "Farmer Jim", "Fernway",

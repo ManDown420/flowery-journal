@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.8</title>
+<title>The Flowery Stash Journal v0.9</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -54,6 +54,11 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 
 .psort{color:var(--ink)}
 .sortwrap{position:relative;display:inline-flex}
+.scopewrap{position:relative;display:inline-block;margin-top:4px}
+.scopebtn{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:4px 0;font-size:12px;color:var(--navy);font-weight:700;text-transform:uppercase;letter-spacing:.8px;cursor:pointer}
+.scopebtn svg{width:16px;height:16px}
+.smenu.left{left:0;right:auto;min-width:240px}
+.astore{color:var(--dim);font-weight:400;margin-left:4px}
 .smenu{position:absolute;top:calc(100% + 6px);right:0;z-index:6;min-width:200px;background:#fff;border:1px solid #000;box-shadow:0 10px 24px rgba(0,0,0,.14);animation:smIn .16s ease-out}
 .smh{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);padding:10px 14px 6px}
 .smenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;border-top:1px solid #eee;background:#fff;padding:11px 14px 11px 34px;text-align:left;cursor:pointer;position:relative}
@@ -256,7 +261,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "0.8";
+const VERSION = "0.9";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -344,18 +349,18 @@ async function loadMine() {
   S.loaded = true; if (tab === "journal") render();
 }
 async function loadFeed() {
-  let res; try { res = await S.sb.from("feed").select("id,user_id,data,updated_at").order("updated_at", { ascending: false }).limit(300); } catch (e) { res = { error: e }; }
-  if (!res.error) { S.feed.clear(); res.data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id }))); cacheSave(); }
+  let res; try { let qy = S.sb.from("feed").select("id,user_id,data,updated_at,store").order("updated_at", { ascending: false }).limit(300); if (scope === "store" && myStore()) qy = qy.eq("store", myStore()); res = await qy; } catch (e) { res = { error: e }; }
+  if (!res.error) { S.feed.clear(); res.data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id, store: r.store || r.data.store || "" }))); S.feedStore = scope === "store" ? myStore() : ""; cacheSave(); }
   else if (isNet(res.error)) S.offline = true;
   S.feedLoaded = true; if (tab === "feed") render();
 }
 function showAcct() { const b = $("#acctBtn"); b.hidden = false; b.textContent = (((S.me && S.me.display_name) || S.email || "?")[0] || "?").toUpperCase(); }
 async function loadMe() {
-  let res; try { res = await S.sb.from("profiles").select("display_name").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
+  let res; try { res = await S.sb.from("profiles").select("display_name,store").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
   if (res.error) { try { S.me = JSON.parse(localStorage.getItem(K() + "_me")) || {}; } catch (e) { S.me = {}; } }
   else { S.me = res.data || {}; try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { } }
-  S.profiles[S.uid] = { name: S.me.display_name || "" }; showAcct();
-  if (!res.error && (!S.me.display_name || !S.hasPw)) A.account(null, null, true);
+  S.profiles[S.uid] = { name: S.me.display_name || "" }; showAcct(); if (!res.error && scope === "store" && S.me.store && S.feedStore !== S.me.store) loadFeed();
+  if (!res.error && (!S.me.display_name || !S.hasPw || !S.me.store)) A.account(null, null, true);
 }
 const PRIVATE = ["price", "where"];   // never copied to the community feed
 // returns true when the change reached the server, false when it's waiting on this phone
@@ -413,7 +418,7 @@ async function runOp(op) {
   chk(await S.sb.from("entries").upsert({ id: e.id, user_id: S.uid, data: e, updated_at: new Date().toISOString() }));
   if (e.shared) {
     const pub = Object.assign({}, e); PRIVATE.forEach(k => delete pub[k]); delete pub.shared; pub.sharedAt = e.sharedAt || Date.now();
-    chk(await S.sb.from("feed").upsert({ id: e.id, user_id: S.uid, data: pub, updated_at: new Date().toISOString() }));
+    pub.store = pub.store || myStore(); chk(await S.sb.from("feed").upsert({ id: e.id, user_id: S.uid, data: pub, store: pub.store || null, updated_at: new Date().toISOString() }));
   } else chk(await S.sb.from("feed").delete().eq("id", e.id).eq("user_id", S.uid));
 }
 async function resolveProfiles(ids) {
@@ -439,8 +444,10 @@ function signinHTML() {
 
 // ---------------------------------------------------------------- views
 let tab = "journal", q = "", ftype = "all", sort = "new", cur = null, form = null;
-let fview = "posts", fpick = false, fxOpen = false, fsJust = false, sortOpen = false; const SORTS = [["new", "Newest", "Most recent first"], ["rating", "Rating", "Highest rated first"], ["name", "A–Z", "By product name"]]; const SO = { journal: false, feed: false }; const fx = new Set();   // SO: search open, per tab
+let fview = "posts", fpick = false, fxOpen = false, fsJust = false, sortOpen = false, scopeOpen = false; let scope = (() => { try { return localStorage.getItem("sj_scope") || "store"; } catch (e) { return "store"; } })(); const SORTS = [["new", "Newest", "Most recent first"], ["rating", "Rating", "Highest rated first"], ["name", "A–Z", "By product name"]]; const SO = { journal: false, feed: false }; const fx = new Set();   // SO: search open, per tab
 // ---- team ratings: shared posts grouped by brand + product
+const CAT = window.CATALOG || { brands: [], strains: {}, products: {}, patterns: {}, stores: [] };
+const myStore = () => (S.me && S.me.store) || "";
 const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const pkey = e => norm(e.brand) + "|" + norm(e.product || e.strain);
 const tally = (list, f) => { const m = {}; list.forEach(e => (e[f] || []).forEach(x => m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
@@ -474,7 +481,7 @@ function matches(e) {
 const groupAsEntry = g => ({ type: g.type, product: g.name, brand: g.brand, strain: g.strain, lean: g.lean, pick: g.picks.length > 0, effects: g.eff.map(x => x[0]), flavors: g.fla.map(x => x[0]), thoughts: g.entries.map(e => e.thoughts || "").join(" ") });
 function entryCard(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
-  const author = feed ? authorHTML(e.author) : "";
+  const author = feed ? authorHTML(e.author, e.store) : "";
   const own = feed && e.author === S.uid;
   return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
     <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : t[2]}</div>
@@ -502,14 +509,20 @@ function teamHTML(g, skipId) {
     ${g.fla.length ? `<div class="tcount">${g.fla.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
     <div class="tlist">${(skipId ? others : g.entries).map(x => `<button class="trow ${x.author === S.uid ? "me" : ""}" data-a="openfeed" data-v="${esc(x.author + "/" + x.id)}"><span class="av">${esc(((x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "?")[0] || "?").toUpperCase())}</span><div><b>${esc(x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "Someone")}</b> ${x.rating ? `<span class="stars">${starsTxt(x.rating)}</span>` : ""}${x.pick ? ` <span class="tag pick">★</span>` : ""}${x.thoughts ? `<p>${esc(x.thoughts)}</p>` : ""}</div></button>`).join("")}</div></div>`;
 }
-function authorHTML(u) {
+function authorHTML(u, store) {
   const p = S.profiles[u] || {}, me = u === S.uid, name = me ? "You" : (p.name || "Someone");
-  return `<div class="author"><span class="av">${p.photo && /^https:\/\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="">` : esc((name[0] || "?").toUpperCase())}</span>${esc(name)}</div>`;
+  return `<div class="author"><span class="av">${p.photo && /^https:\/\//.test(p.photo) ? `<img src="${esc(p.photo)}" alt="">` : esc((name[0] || "?").toUpperCase())}</span>${esc(name)}${store && (scope === "all" || store !== myStore()) ? `<span class="astore">· ${esc(store)}</span>` : ""}</div>`;
 }
 function filtered(list) {
   let a = list.filter(matches);
   a.sort(sort === "rating" ? (x, y) => (y.rating || 0) - (x.rating || 0) : sort === "name" ? (x, y) => String(x.product || x.strain).localeCompare(String(y.product || y.strain)) : (x, y) => (y.date || "").localeCompare(x.date || "") || (y.created || 0) - (x.created || 0));
   return a;
+}
+function scopeHTML() {
+  const ms = myStore(), cur = scope === "store" && ms ? ms : "All stores";
+  return `<div class="scopewrap"><button class="scopebtn" data-a="scopemenu" aria-haspopup="true" aria-expanded="${scopeOpen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>${esc(cur)} ${scopeOpen ? "▴" : "▾"}</button>${scopeOpen ? `<div class="smenu left" role="menu"><div class="smh">Show posts from</div>
+    ${ms ? `<button class="${scope === "store" ? "on" : ""}" data-a="setscope" data-v="store"><span>${esc(ms)}</span><small>Your store</small></button>` : `<button data-a="account"><span>Set your store</span><small>Choose it under Account</small></button>`}
+    <button class="${scope === "all" || !ms ? "on" : ""}" data-a="setscope" data-v="all"><span>All stores</span><small>Every Flowery location in New York</small></button></div>` : ""}</div>`;
 }
 function searchBtn() {
   return `<button class="iconbtn ${SO[tab] ? "on" : ""}" data-a="fsearch" aria-label="${SO[tab] ? "Close search" : "Search"}">${SO[tab] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>`}</button>`;
@@ -548,7 +561,7 @@ function render() {
     if (all.length) h += filtersHTML();
     h += `<div id="listWrap">${listHTML()}</div>`;
   } else {
-    h += `<div class="hero-band"><div class="top c"><h1>Community</h1>${S.mode === "db" && S.feed.size ? `<div class="seg sm"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + searchBtn() : ""}</div><div class="kicker">What the team is sampling</div></div>`;
+    h += `<div class="hero-band"><div class="top c"><h1>Community</h1>${S.mode === "db" && S.feed.size ? `<div class="seg sm"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + searchBtn() : ""}</div>${S.mode === "db" ? scopeHTML() : `<div class="kicker">What the team is sampling</div>`}</div>`;
     if (S.mode !== "db") h += `<div class="empty"><div class="big">🌎</div><p>The community feed needs a connection to the server.</p></div>`;
     else {
       if (S.offline) h += `<div class="note">You're offline, so this is the feed as it was last loaded.</div>`;
@@ -591,7 +604,7 @@ function listHTML() {
   }
   const list = filtered(all).sort((a, b) => sort === "new" ? (b.sharedAt || 0) - (a.sharedAt || 0) : 0);
   return !S.feedLoaded ? `<div class="empty">Loading…</div>`
-    : !all.length ? `<div class="empty"><div class="big">🌱</div><p>No one has shared anything yet. Be the first!</p></div>`
+    : !all.length ? `<div class="empty"><div class="big">🌱</div><p>${scope === "store" && myStore() ? `No one at ${esc(myStore())} has shared anything yet. Be the first!</p><button class="btn" data-a="setscope" data-v="all" style="margin-top:6px">See all stores</button>` : `No one has shared anything yet. Be the first!</p>`}</div>`
       : list.length ? `<div class="list">${list.map(e => entryCard(e, true)).join("")}</div>` : `<div class="empty">No entries match.</div>`;
 }
 // ---------------------------------------------------------------- detail
@@ -600,7 +613,7 @@ function detailHTML(e, feed) {
   const kv = [["Type", t[2] + " " + t[1]], ["Brand", e.brand], ["Strain", e.strain], ["Leaning", e.lean], ["THC", e.thc], ["CBD", e.cbd], ["Tried", fmtDate(e.date)], ["Price", feed ? "" : e.price], ["Bought at", feed ? "" : e.where]].filter(x => x[1]);
   return `<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2>${feed ? (e.author !== S.uid ? `<button class="btn p" data-a="savecopy">Save to mine</button>` : `<button class="btn bad" data-a="unfeed">Remove</button>`) : `<button class="btn" data-a="edit">Edit</button>`}</div>
   <div class="detail"><div class="hero">${img ? `<img src="${esc(img)}" alt="">` : t[2]}</div><div class="dbody">
-    ${feed ? authorHTML(e.author) : ""}<h1>${esc(e.product || e.strain || t[1])}</h1><div class="sub">${esc([e.brand, e.strain].filter(Boolean).join(" · "))}</div>
+    ${feed ? authorHTML(e.author, e.store) : ""}<h1>${esc(e.product || e.strain || t[1])}</h1><div class="sub">${esc([e.brand, e.strain].filter(Boolean).join(" · "))}</div>
     ${e.rating ? `<div class="stars" style="font-size:22px;margin-top:6px">${starsTxt(e.rating)} <span style="color:var(--ink);font-size:15px;font-weight:800">${(+e.rating).toFixed(1)}</span></div>` : ""}
     <div class="sec"><div class="kv">${kv.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join("")}</div></div>
     ${(e.effects || []).length ? `<div class="sec"><h3>Effects</h3><div class="chips">${e.effects.map(x => `<span class="chip ${NEG.includes(x) ? "neg on" : "on"}">${esc(x)}</span>`).join("")}</div></div>` : ""}
@@ -707,7 +720,7 @@ $("#qrIn").addEventListener("change", async ev => {
 
 // ---------------------------------------------------------------- actions
 const A = {
-  tab(v) { tab = v; q = ""; sortOpen = false; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
+  tab(v) { tab = v; q = ""; sortOpen = scopeOpen = false; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
   new() { openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
   fpick() { fpick = !fpick; render(); },
@@ -715,7 +728,9 @@ const A = {
   fx(v) { fx.has(v) ? fx.delete(v) : fx.add(v); render(); },
   fxclear() { fx.clear(); render(); },
   fview(v) { fview = v; render(); },
-  sortmenu() { sortOpen = !sortOpen; render(); },
+  sortmenu() { sortOpen = !sortOpen; scopeOpen = false; render(); },
+  scopemenu() { scopeOpen = !scopeOpen; sortOpen = false; render(); },
+  setscope(v) { scope = v; scopeOpen = false; try { localStorage.setItem("sj_scope", v); } catch (e) { } S.feedLoaded = false; render(); loadFeed(); },
   setsort(v) { sort = v; sortOpen = false; render(); },
   fsearch() { SO[tab] = !SO[tab]; if (!SO[tab] && q) q = ""; fsJust = SO[tab]; render(); fsJust = false; if (SO[tab]) { const i = $("#q"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 120); } },
   openprod(k) {
@@ -820,7 +835,9 @@ const A = {
     openSheet(`<div class="bar">${first ? "<span style=\"width:80px\"></span>" : `<button class="btn" data-a="close">‹ Back</button>`}<h2>${first ? "Welcome" : "Account"}</h2><button class="btn p" data-a="saveacct" id="nameBtn">Save</button></div>
     <form onsubmit="return false"><fieldset><legend>Your profile</legend>${first ? `<p style="color:var(--dim);font-size:12px;margin:0">Pick your name and a password. Next time, sign in with your email and password.</p>` : ""}
     <label for="dn">Display name</label><input class="f" id="dn" maxlength="40" value="${esc(me.display_name || "")}" placeholder="e.g. Eric S." autocomplete="nickname">
-    <small style="color:var(--dim)">Shown on entries you share with the team.</small></fieldset>
+    <small style="color:var(--dim)">Shown on entries you share with the team.</small>
+    <label for="st">Your store</label><select class="f" id="st" style="border-color:transparent"><option value="">Choose your store…</option>${(CAT.stores || []).map(x => `<option ${me.store === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <small style="color:var(--dim)">Your Community page shows your store's posts first.</small></fieldset>
     <fieldset><legend>${needPw ? "Create a password" : "Change password"}</legend>${needPw ? "" : `<p style="color:var(--dim);font-size:12px;margin:0">Leave blank to keep your current password.</p>`}
     <label for="pw1">New password</label><input class="f" id="pw1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
     <label for="pw2">Type it again</label><input class="f" id="pw2" type="password" autocomplete="new-password"></fieldset>
@@ -828,23 +845,24 @@ const A = {
     <p style="color:var(--dim);font-size:11px;margin-top:18px">Stash Journal v${VERSION}</p></fieldset></form>`);
   },
   async saveacct() {
-    const n = ($("#dn").value || "").trim().slice(0, 40), p1 = $("#pw1").value, p2 = $("#pw2").value;
+    const n = ($("#dn").value || "").trim().slice(0, 40), stv = $("#st").value, p1 = $("#pw1").value, p2 = $("#pw2").value;
     if (!n) return toast("Enter a display name.");
+    if (!stv) return toast("Choose the store you work in.");
     if (!S.hasPw && !p1) return toast("Create a password so you can sign in next time.", 4);
     if (p1 && p1.length < 8) return toast("Passwords need at least 8 characters.");
     if (p1 !== p2) return toast("The two passwords don't match.");
     const btn = $("#nameBtn"); btn.disabled = true; btn.textContent = "Saving…";
     try {
-      const { error } = await S.sb.from("profiles").upsert({ id: S.uid, display_name: n, updated_at: new Date().toISOString() });
+      const { error } = await S.sb.from("profiles").upsert({ id: S.uid, display_name: n, store: stv, updated_at: new Date().toISOString() });
       if (error) throw error;
-      S.me = { display_name: n }; S.profiles[S.uid] = { name: n };
+      const moved = (S.me && S.me.store) !== stv; S.me = { display_name: n, store: stv }; S.profiles[S.uid] = { name: n };
       try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { }
       if (p1) {
         const r = await S.sb.auth.updateUser({ password: p1, data: { has_password: true } });
         if (r.error) throw /reauth|recent/i.test(r.error.message) ? new Error("For security, sign out and sign back in with an email link before changing your password.") : /same/i.test(r.error.message) ? new Error("That's already your password.") : r.error;
         S.hasPw = true;
       }
-      showAcct(); closeSheet(); render(); toast(p1 ? "Saved. Next time, sign in with your email and password." : "Saved", p1 ? 4 : 2.6);
+      showAcct(); closeSheet(); if (moved) loadFeed(); render(); toast(p1 ? "Saved. Next time, sign in with your email and password." : "Saved", p1 ? 4 : 2.6);
     } catch (e) { btn.disabled = false; btn.textContent = "Save"; toast(isNet(e) ? "You're offline. Try again when you're connected." : (e.message || "Couldn't save."), 5); }
   },
   async signout() {
@@ -859,10 +877,10 @@ const A = {
     closeSheet(); openEditor(e, true); toast("Copied the product details. Add your own take!");
   },
 };
-document.addEventListener("click", ev => { if (sortOpen && !ev.target.closest(".sortwrap")) { sortOpen = false; render(); }
+document.addEventListener("click", ev => { if ((sortOpen && !ev.target.closest(".sortwrap")) || (scopeOpen && !ev.target.closest(".scopewrap"))) { sortOpen = scopeOpen = false; render(); }
   const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
 // ---- suggestions from what you and the team have already logged, so names stay consistent
-const CAT = window.CATALOG || { brands: [], strains: {}, products: {}, patterns: {} };
+
 function vocab(field, brand) {
   const m = new Map();
   for (const e of [...S.mine.values(), ...S.feed.values()]) {   // what the team has logged comes first
