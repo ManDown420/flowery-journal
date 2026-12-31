@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.0.8</title>
+<title>The Flowery Stash Journal v1.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -239,6 +239,25 @@ input[type=date].f{color-scheme:light}
 .rate button.on{color:var(--navy)}
 .rate button.half{background:linear-gradient(90deg,var(--navy) 50%,#c6cad0 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .rate .v{margin-left:8px;font-weight:700;color:var(--navy);font-size:20px}
+.pstrip{display:flex;gap:6px;flex-wrap:wrap;padding-top:7px}
+.pth{position:relative;width:60px;height:60px}
+.pimg{width:100%;height:100%;padding:0;border:0;background:#fff;cursor:pointer;overflow:hidden;position:relative}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pcov{position:absolute;left:0;right:0;bottom:0;background:rgba(6,44,79,.85);color:#fff;font:700 9px/1.9 Roboto,Arial,sans-serif;text-transform:uppercase;letter-spacing:.8px;text-align:center}
+.pdel{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:#000;color:#fff;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.padd{width:60px;height:60px;border:1px dashed #9aa1aa;background:#fff;color:#4a5262;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.padd svg{width:22px;height:22px}
+.padd small{font:700 10px Roboto,Arial,sans-serif;text-transform:uppercase}
+.thumb{position:relative}
+.pcount{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.7);color:#fff;font:700 9px/1 Roboto,Arial,sans-serif;padding:3px 5px}
+.hero.gal{display:block}
+.gtrack{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.gtrack::-webkit-scrollbar{display:none}
+.gtrack img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+.gdots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.gdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.gdots i.on{background:#000;box-shadow:0 0 0 1px #fff}
+.gnum{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.7);color:#fff;font:700 11px/1 Roboto,Arial,sans-serif;padding:5px 8px}
 .photo{display:flex;gap:10px;align-items:center}
 .photo .pv{width:90px;height:90px;background:#fff;border:1px dashed #9aa1aa;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:28px;color:var(--dim)}
 .photo .pv img{width:100%;height:100%;object-fit:cover}
@@ -320,12 +339,12 @@ small{font-size:11px}
 </div></nav>
 <div id="sheet" class="sheet hide"></div>
 <div id="toast"></div>
-<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="photoIn" accept="image/*" multiple hidden>
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.0.8";
+const VERSION = "1.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -349,7 +368,11 @@ function toast(t, s = 2.6) { const el = $("#toast"); el.textContent = t; el.clas
 function starsTxt(r) { r = +r || 0; let s = `<span class="st5" role="img" aria-label="${r} out of 5 stars">`; for (let i = 1; i <= 5; i++) s += `<x-s class="${r >= i ? "sf" : r >= i - 0.5 ? "sh" : "se"}">★</x-s>`; return s + "</span>"; }
 function fmtDate(d) { if (!d) return ""; const x = new Date(d + (d.length === 10 ? "T12:00:00" : "")); return x.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const imgURL = e => e.photo && /^(data:|https:)/.test(e.photo) ? e.photo : null;
+const okImg = u => typeof u === "string" && /^(data:|https:)/.test(u);
+const MAXP = 5;   // photos per post
+// all of a post's photos, cover first (older posts have just e.photo)
+const photosOf = e => (Array.isArray(e.photos) && e.photos.length ? e.photos : e.photo ? [e.photo] : []).filter(okImg);
+const imgURL = e => photosOf(e)[0] || null;
 function loadScript(src) { return new Promise((ok, no) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
 
 // ---------------------------------------------------------------- storage: Supabase when signed in (staff only)
@@ -478,10 +501,16 @@ async function runOp(op) {
     return;
   }
   let e = op.e;
-  if (e.photo && e.photo.startsWith("data:")) {   // photo taken while offline: upload it now
-    const blob = await (await fetch(e.photo)).blob(), path = `${S.uid}/${e.id}-${Date.now()}.jpg`;
-    chk(await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }));
-    e = Object.assign({}, e, { photo: S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl });
+  const ph = photosOf(e);
+  if (ph.some(u => u.startsWith("data:"))) {   // photos taken while offline: upload them now
+    const up = [];
+    for (const [n, u] of ph.entries()) {
+      if (!u.startsWith("data:")) { up.push(u); continue; }
+      const blob = await (await fetch(u)).blob(), path = `${S.uid}/${e.id}-${Date.now()}-${n}.jpg`;
+      chk(await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }));
+      up.push(S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl);
+    }
+    e = Object.assign({}, e, { photos: up, photo: up[0] || "" });
     op.e = e; const m = S.mine.get(e.id); if (m && m.updated === e.updated) S.mine.set(e.id, e); outSave();
   }
   chk(await S.sb.from("entries").upsert({ id: e.id, user_id: S.uid, data: e, updated_at: new Date().toISOString() }));
@@ -656,7 +685,7 @@ function entryCard(e, feed) {
   const author = feed ? authorHTML(e.author, e.store) : "";
   const own = feed && e.author === S.uid;
   return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}${feed && e.hidden ? " hid" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
-    <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : typeIcon(t[0])}</div>
+    <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : typeIcon(t[0])}${photosOf(e).length > 1 ? `<span class="pcount">1/${photosOf(e).length}</span>` : ""}</div>
     <div class="einfo">${author}<b>${esc(e.product || e.strain || t[1])}</b><div class="sub">${esc([e.brand, e.strain && e.product ? e.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
     <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${feed && e.hidden ? `<span class="tag hidtag">Hidden by a moderator</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
 }
@@ -784,7 +813,7 @@ function detailHTML(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
   const kv = [["Type", e.type === "other" && e.otherType ? e.otherType : t[1]], ["Brand", e.brand], ["Strain", e.strain], ["Leaning", e.lean], ["THC", e.thc], ["CBD", e.cbd], ["Tried", fmtDate(e.date)], ["Price", feed ? "" : e.price], ["Bought at", feed ? "" : e.where]].filter(x => x[1]);
   return `<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2>${feed ? (e.author !== S.uid ? `<button class="btn p" data-a="savecopy">Save to mine</button>` : `<button class="btn bad" data-a="unfeed">Remove</button>`) : `<button class="btn" data-a="edit">Edit</button>`}</div>
-  <div class="detail"><div class="hero">${img ? `<img src="${esc(img)}" alt="">` : typeIcon(t[0])}</div><div class="dbody">
+  <div class="detail">${heroHTML(e, t)}<div class="dbody">
     ${feed ? authorHTML(e.author, e.store) : ""}<h1>${esc(e.product || e.strain || t[1])}</h1><div class="sub">${esc([e.brand, e.strain].filter(Boolean).join(" · "))}</div>
     ${e.rating ? `<div class="stars" style="font-size:22px;margin-top:6px">${starsTxt(e.rating)} <span style="color:var(--ink);font-size:15px;font-weight:800">${(+e.rating).toFixed(1)}</span></div>` : ""}
     <div class="sec"><div class="kv">${kv.map(([k, v]) => `<span>${esc(k)}</span><span${k === "Type" ? ' class="kvt"' : ""}>${k === "Type" ? typeIcon(t[0]) : ""}${esc(v)}</span>`).join("")}</div></div>
@@ -848,7 +877,7 @@ function editorHTML(e, isNew) {
     <fieldset><legend>Effects</legend><label>Pretty great</label><div class="chips">${chipList(EFFECTS, e.effects, "effects")}</div><label>Not so great</label><div class="chips">${chipList(NEG, e.effects, "effects", 1)}</div></fieldset>
     <fieldset><legend>Flavor & aroma</legend><div class="chips">${chipList(FLAVORS, e.flavors, "flavors")}</div></fieldset>
     <fieldset><legend>Thoughts</legend><textarea class="f" id="f-thoughts" name="thoughts" placeholder="How was it? Would you buy it again?">${esc(e.thoughts)}</textarea></fieldset>
-    <fieldset><legend>Photo</legend><div class="photo"><div class="pv" id="pv">${imgURL(e) ? `<img src="${esc(imgURL(e))}" alt="">` : "📷"}</div><div><button type="button" class="btn" data-a="photo">${e.photo ? "Change photo" : "Add photo"}</button>${e.photo ? ` <button type="button" class="btn bad" data-a="nophoto">Remove</button>` : ""}<div id="photoMsg" style="font-size:12px;color:var(--dim);margin-top:6px"></div></div></div></fieldset>
+    <fieldset><legend>Photos</legend><div class="pstrip" id="pstrip">${photoStripHTML(e)}</div><div id="photoMsg" style="font-size:12px;color:var(--dim);margin-top:8px">Up to ${MAXP}. Tap a photo to make it the cover.</div></fieldset>
     <fieldset><legend>Product QR code</legend><div class="qrrow"><input class="f" id="f-qr" name="qr" value="${esc(e.qr)}" placeholder="Scan it or paste the code/link" autocomplete="off"><button type="button" class="btn" data-a="scan">📷 Scan</button></div><small style="color:var(--dim)">Scans with your camera, or from a photo of the code if the camera isn't available.</small></fieldset>
     <fieldset><legend>Private details</legend><div class="grid2"><div><label for="f-price">Price</label><input class="f" id="f-price" name="price" value="${esc(e.price)}" placeholder="$45" inputmode="decimal"></div><div><label for="f-where">Where bought</label><input class="f" id="f-where" name="where" value="${esc(e.where)}" placeholder="Dispensary" autocomplete="off"></div></div><small style="color:var(--dim)">Never shared with the community.</small></fieldset>
     ${S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button type="button" class="tog ${e.shared ? "on" : ""}" data-a="formshare" aria-label="Share"></button></div>` : ""}
@@ -856,8 +885,26 @@ function editorHTML(e, isNew) {
 }
 function rateHTML(r) { let h = ""; for (let i = 1; i <= 5; i++) h += `<button type="button" class="${r >= i ? "on" : r >= i - 0.5 ? "half" : ""}" data-a="star" data-v="${i}" aria-label="${i} stars">★</button>`; return h + `<span class="v">${r ? (+r).toFixed(1) : "–"}</span>`; }
 function openEditor(e, isNew) { form = { e: JSON.parse(JSON.stringify(e)), isNew }; openSheet(editorHTML(form.e, isNew)); }
+// post page photo: one image, or a swipeable gallery with dots
+function heroHTML(e, t) {
+  const ph = photosOf(e);
+  if (ph.length < 2) return `<div class="hero">${ph[0] ? `<img src="${esc(ph[0])}" alt="">` : typeIcon(t[0])}</div>`;
+  return `<div class="hero gal"><div class="gtrack" aria-label="${ph.length} photos, swipe to see more">${ph.map((u, n) => `<img src="${esc(u)}" alt="Photo ${n + 1} of ${ph.length}" loading="${n ? "lazy" : "eager"}">`).join("")}</div><div class="gdots">${ph.map((u, n) => `<i class="${n ? "" : "on"}"></i>`).join("")}</div><span class="gnum">1/${ph.length}</span></div>`;
+}
+document.addEventListener("scroll", ev => {
+  const tr = ev.target; if (!tr.classList || !tr.classList.contains("gtrack")) return;
+  const n = Math.round(tr.scrollLeft / tr.clientWidth), g = tr.parentElement;
+  g.querySelectorAll(".gdots i").forEach((d, k) => d.classList.toggle("on", k === n));
+  const num = g.querySelector(".gnum"); if (num) num.textContent = `${n + 1}/${tr.children.length}`;
+}, true);
+function photoStripHTML(e) {
+  const ph = photosOf(e);
+  return ph.map((u, n) => `<div class="pth"><button type="button" class="pimg" data-a="pcover" data-v="${n}" aria-label="${n ? "Make this the cover" : "Cover photo"}"><img src="${esc(u)}" alt="">${n ? "" : `<span class="pcov">Cover</span>`}</button><button type="button" class="pdel" data-a="pdel" data-v="${n}" aria-label="Remove photo">✕</button></div>`).join("")
+    + (ph.length < MAXP ? `<button type="button" class="padd" data-a="photo" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12"/></svg><small>${ph.length ? "Add" : "Add photos"}</small></button>` : "");
+}
+const setPhotos = list => { form.e.photos = list.slice(0, MAXP); form.e.photo = form.e.photos[0] || ""; $("#pstrip").innerHTML = photoStripHTML(form.e); };
 function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
-function readForm() { const f = form.e; for (const k of ["otherType", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
+function readForm() { const f = form.e; if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
 
 // photos: shrink, then upload to the artifact's asset store (or keep a small copy on this device)
 async function shrink(file, max = 1280, q = 0.82) {
@@ -869,23 +916,30 @@ async function shrink(file, max = 1280, q = 0.82) {
   return new Promise(ok => c.toBlob(b => ok({ blob: b, canvas: c }), "image/jpeg", q));
 }
 $("#photoIn").addEventListener("change", async ev => {
-  const file = ev.target.files[0]; ev.target.value = ""; if (!file || !form) return;
-  const msg = $("#photoMsg"); msg.textContent = "Processing…";
-  try {
-    const offlinePhoto = async () => { const { canvas } = await shrink(file, 720, 0.72); form.e.photo = canvas.toDataURL("image/jpeg", 0.72); msg.textContent = "Photo saved on this phone. It'll upload when you're online."; };
-    if (S.mode === "db" && (!S.live || !navigator.onLine)) { await offlinePhoto(); $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; return; }
-    if (S.mode === "db") {
-      const { blob } = await shrink(file); msg.textContent = "Uploading…";
-      const path = `${S.uid}/${form.e.id}-${Date.now()}.jpg`;
-      const { error } = await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (error) throw error;
-      form.e.photo = S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+  const files = [...ev.target.files]; ev.target.value = ""; if (!files.length || !form) return;
+  const msg = $("#photoMsg"), room = MAXP - photosOf(form.e).length;
+  if (files.length > room) toast(`Only ${MAXP} photos per post, so ${room ? "the first " + room + " were added" : "none were added"}.`, 4);
+  let offline = false, failed = "";
+  for (const [n, file] of files.slice(0, room).entries()) {
+    msg.textContent = files.length > 1 ? `Adding photo ${n + 1} of ${Math.min(files.length, room)}…` : "Processing…";
+    let url = "";
+    const keepOnPhone = async () => { const { canvas } = await shrink(file, 720, 0.72); offline = true; return canvas.toDataURL("image/jpeg", 0.72); };
+    try {
+      if (S.mode === "local") { const { canvas } = await shrink(file, 360, 0.7); url = canvas.toDataURL("image/jpeg", 0.7); }
+      else if (!S.live || !navigator.onLine) url = await keepOnPhone();
+      else {
+        const { blob } = await shrink(file); msg.textContent = files.length > 1 ? `Uploading photo ${n + 1}…` : "Uploading…";
+        const path = `${S.uid}/${form.e.id}-${Date.now()}-${n}.jpg`;
+        const { error } = await S.sb.storage.from("photos").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (error) throw error;
+        url = S.sb.storage.from("photos").getPublicUrl(path).data.publicUrl;
+      }
+    } catch (e) {
+      if (S.mode === "db" && isNet(e)) { try { url = await keepOnPhone(); } catch (x) { } }
+      if (!url) failed = e && e.message ? e.message : "unknown error";
     }
-    else if (S.mode === "local") { const { canvas } = await shrink(file, 360, 0.7); form.e.photo = canvas.toDataURL("image/jpeg", 0.7); }
-    $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; msg.textContent = "Photo added.";
-  } catch (e) {
-    if (S.mode === "db" && isNet(e) && form) { try { const { canvas } = await shrink(file, 720, 0.72); form.e.photo = canvas.toDataURL("image/jpeg", 0.72); $("#pv").innerHTML = `<img src="${esc(imgURL(form.e))}" alt="">`; msg.textContent = "Photo saved on this phone. It'll upload when you're online."; return; } catch (x) { } }
-    msg.textContent = e && e.message ? "Couldn't add the photo: " + e.message : "Couldn't add the photo.";
+    if (url && form) setPhotos([...photosOf(form.e), url]);
   }
+  msg.textContent = failed ? "Couldn't add a photo: " + failed : offline ? "Saved on this phone. Photos will upload when you're online." : `Up to ${MAXP}. Tap a photo to make it the cover.`;
 });
 
 // ---------------------------------------------------------------- QR scanning
@@ -1011,7 +1065,8 @@ const A = {
   chip(v, b) { const k = b.dataset.k, arr = form.e[k]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0); },
   star(v) { v = +v; const r = form.e.rating; form.e.rating = r === v ? v - 0.5 : r === v - 0.5 ? 0 : v; $("#rate").innerHTML = rateHTML(form.e.rating); },
   photo() { $("#photoIn").click(); },
-  nophoto() { form.e.photo = ""; $("#pv").innerHTML = "📷"; },
+  pdel(n) { const ph = photosOf(form.e); ph.splice(+n, 1); setPhotos(ph); },
+  pcover(n) { n = +n; if (!n) return; const ph = photosOf(form.e); ph.unshift(ph.splice(n, 1)[0]); setPhotos(ph); toast("Cover photo changed"); },
   scan() { startScan(); },
   stopscan() { stopScan(); },
   formshare(v, b) { form.e.shared = !form.e.shared; b.classList.toggle("on", form.e.shared); },
