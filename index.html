@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.9</title>
+<title>The Flowery Stash Journal v0.9.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -86,11 +86,11 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .seg button{flex:1;border:0;background:#fff;padding:11px;text-transform:uppercase;letter-spacing:1px;font-size:12px;cursor:pointer}
 .seg button.on{background:#000;color:#fff}
 .top.c{gap:8px}
-.top.c h1{flex:1 1 auto;min-width:0;letter-spacing:2px;font-size:20px}
+.top.c h1{flex:1 1 auto;min-width:0;letter-spacing:1.5px;font-size:19px}
 .top.c .iconbtn{width:40px;height:40px}
 .seg.sm{margin:0 0 0 auto;flex:none;border-radius:999px;overflow:hidden}
 .seg.sm button{padding:9px 11px;font-size:11px;letter-spacing:.6px}
-@media (max-width:370px){.top.c h1{font-size:18px;letter-spacing:1px}.seg.sm button{padding:8px 8px;font-size:10px;letter-spacing:.3px}}
+@media (max-width:370px){.top.c h1{font-size:16px;letter-spacing:.5px}.seg.sm button{padding:8px 8px;font-size:10px;letter-spacing:.3px}}
 .fxpanel{background:#fff;padding:12px 12px 14px;margin:-4px 0 14px}
 .fxpanel h4{margin:4px 0 8px;font-size:12px;color:var(--navy);letter-spacing:1px;text-transform:uppercase}
 .fxpanel h4:not(:first-child){margin-top:14px}
@@ -252,7 +252,7 @@ small{font-size:11px}
 <nav><div class="in">
   <button data-a="tab" data-v="journal" id="t-journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14.5" height="18.4" rx="1.8"/><path d="M9 2.8v18.4M12.4 7.6h4M12.4 11h4"/></svg>My journal</button>
   <button class="add" data-a="new" aria-label="New entry"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></span></button>
-  <button data-a="tab" data-v="feed" id="t-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.2" r="3.3"/><path d="M3 20c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8"/><path d="M15.6 5.1a3.2 3.2 0 0 1 0 6.2M17.3 14.5c2.2.7 3.7 2.7 3.7 5.5"/></svg>Community</button>
+  <button data-a="tab" data-v="feed" id="t-feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.2" r="3.3"/><path d="M3 20c0-3.4 2.7-5.8 6-5.8s6 2.4 6 5.8"/><path d="M15.6 5.1a3.2 3.2 0 0 1 0 6.2M17.3 14.5c2.2.7 3.7 2.7 3.7 5.5"/></svg>My community</button>
 </div></nav>
 <div id="sheet" class="sheet hide"></div>
 <div id="toast"></div>
@@ -261,7 +261,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "0.9";
+const VERSION = "0.9.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -561,7 +561,7 @@ function render() {
     if (all.length) h += filtersHTML();
     h += `<div id="listWrap">${listHTML()}</div>`;
   } else {
-    h += `<div class="hero-band"><div class="top c"><h1>Community</h1>${S.mode === "db" && S.feed.size ? `<div class="seg sm"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + searchBtn() : ""}</div>${S.mode === "db" ? scopeHTML() : `<div class="kicker">What the team is sampling</div>`}</div>`;
+    h += `<div class="hero-band"><div class="top c"><h1>My community</h1>${S.mode === "db" && S.feed.size ? `<div class="seg sm"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + searchBtn() : ""}</div>${S.mode === "db" ? scopeHTML() : `<div class="kicker">What the team is sampling</div>`}</div>`;
     if (S.mode !== "db") h += `<div class="empty"><div class="big">🌎</div><p>The community feed needs a connection to the server.</p></div>`;
     else {
       if (S.offline) h += `<div class="note">You're offline, so this is the feed as it was last loaded.</div>`;
