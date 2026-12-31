@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.5</title>
+<title>The Flowery Stash Journal v0.7.6</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -39,6 +39,17 @@ main{max-width:640px;margin:0 auto;padding:0 16px 110px}
 .search input::placeholder{color:#cfcfcf}
 select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 14px;outline:none}
 .pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+/* type filters scroll sideways: run to the screen edge, fade out, and show a › while there's more */
+.pwrap{position:relative;margin:0 -16px 4px 0}
+.pwrap .pills{margin:0}
+.pwrap .pills::after{content:"";flex:0 0 28px}
+.pwrap::after{content:"";position:absolute;right:0;top:0;bottom:4px;width:56px;background:linear-gradient(90deg,rgba(239,239,239,0),var(--bg) 62%);pointer-events:none;transition:opacity .25s}
+.pwrap::before{content:"";position:absolute;right:10px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:2px solid var(--navy);border-top:2px solid var(--navy);transform:rotate(45deg);z-index:1;pointer-events:none;transition:opacity .25s;animation:nudgeArrow 1.6s ease-in-out 3}
+.pwrap.end::after,.pwrap.end::before{opacity:0}
+@keyframes nudgeArrow{0%,100%{right:10px}50%{right:4px}}
+.prow2{margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){.pwrap::before{animation:none}}
 .pill{flex:none;border:1px solid #000;background:#fff;border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
 .pill.on{background:#000;color:#fff}
 .list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -198,8 +209,8 @@ small{font-size:11px}
 .top.j{gap:8px}
 .top.j h1{flex:1 1 auto;min-width:0;letter-spacing:2px;font-size:20px}
 .top.j .iconbtn{width:40px;height:40px}
-@media (max-width:370px){.top.j h1{font-size:18px;letter-spacing:1px}.mstats div{min-width:36px;padding:3px 4px}}
-.mstats div{background:#fff;padding:4px 6px;text-align:center;min-width:40px}
+@media (max-width:370px){.top.j h1{font-size:18px;letter-spacing:1px}.mstats div{flex-basis:42px;width:42px;padding:3px 0}}
+.mstats div{background:#fff;padding:4px 0;text-align:center;flex:0 0 48px;width:48px}
 .mstats b{display:block;font-size:15px;line-height:1.1;color:var(--navy)}
 .mstats span{display:block;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
 .top{align-items:center}
@@ -223,7 +234,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.5";
+const VERSION = "0.7.6";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -487,8 +498,8 @@ function searchHTML() {
 }
 function filtersHTML() {
   return `
-    <div class="pills"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div>
-    <div class="pills"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Staff picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
+    <div class="pwrap"><div class="pills ptypes"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div></div>
+    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Staff picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
     ${fxOpen ? fxPanelHTML() : ""}`;
 }
 function fxPanelHTML() {
@@ -528,7 +539,20 @@ function render() {
   }
   if (focusQ && $("#q") && $("#listWrap")) { $("#listWrap").innerHTML = listHTML(); return; }   // don't rebuild the search box while typing
   m.innerHTML = h;
+  pillsHint();
 }
+// fade/arrow on the type filters only while there's more to scroll; nudge the row the first few times
+let nudged = false;
+function pillsEdge(el) { const w = el.closest(".pwrap"); if (w) w.classList.toggle("end", el.scrollLeft + el.clientWidth >= el.scrollWidth - 4); }
+function pillsHint() {
+  const el = document.querySelector("#main .ptypes"); if (!el) return; pillsEdge(el);
+  if (nudged || el.scrollWidth <= el.clientWidth) return; nudged = true;
+  let n = 0; try { n = +localStorage.getItem("sj_nudge") || 0; } catch (e) { }
+  if (n >= 3 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try { localStorage.setItem("sj_nudge", n + 1); } catch (e) { }
+  setTimeout(() => { el.scrollTo({ left: 80, behavior: "smooth" }); setTimeout(() => el.scrollTo({ left: 0, behavior: "smooth" }), 650); }, 500);
+}
+document.addEventListener("scroll", ev => { if (ev.target.classList && ev.target.classList.contains("ptypes")) pillsEdge(ev.target); }, true);
 function listHTML() {
   if (tab === "journal") {
     const all = [...S.mine.values()], list = filtered(all);
