@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.9.4</title>
+<title>The Flowery Stash Journal v1.0</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -22,6 +22,55 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3,legend{font-family:var(--mono);font-weight:700;text-transform:uppercase}
 .hdr{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:#000;color:#fff;font-size:14px}
 nav[hidden],.acct[hidden]{display:none}
+.modbtn{position:relative;flex:none;width:34px;height:34px;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:6px}
+.modbtn svg{width:24px;height:24px}
+.modbtn .badge{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#e5484d;color:#fff;font:700 10px/18px Roboto,Arial,sans-serif;text-align:center}
+.modbtn[hidden],.badge[hidden]{display:none}
+.entry.hid{opacity:.6}
+.tag.hidtag{background:var(--bad);color:#fff}
+.linkbtn{border:0;background:none;color:var(--dim);text-decoration:underline;font-size:12px;margin-top:22px;padding:0;cursor:pointer}
+.reported{font-size:12px;color:var(--dim);margin-top:22px}
+.modsec{border-top-color:var(--bad)}
+.modsec h3{color:var(--bad)}
+.modbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.modsec small{color:var(--dim);font-size:11px;line-height:1.5}
+.pop{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:smIn .15s ease-out}
+.popc{background:#fff;width:100%;max-width:640px;padding:6px 16px calc(16px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.popc .smh{padding:12px 0 8px}
+.popc textarea{border:1px solid var(--line);margin-bottom:8px;min-height:64px}
+.popo{display:block;width:100%;text-align:left;border:0;border-top:1px solid #eee;background:#fff;padding:14px 4px;font-size:14px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer}
+.popo:active{background:var(--bg)}
+.mwrap{max-width:640px;margin:0 auto;padding:14px 16px 60px}
+.mlab{margin:0 0 5px}
+.mwrap select.f{margin-bottom:14px;border-color:transparent}
+.mnote{font-size:12px;color:var(--dim);margin:0 0 12px}
+.mh{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--navy);letter-spacing:1.5px;text-transform:uppercase;margin:14px 0 10px}
+.mh span{background:var(--navy);color:#fff;font-size:11px;padding:2px 7px}
+.mnone{color:var(--dim);font-size:13px;background:#fff;padding:14px}
+.mcard{background:#fff;margin-bottom:10px}
+.mpost,.srow{display:flex;gap:12px;width:100%;border:0;background:#fff;text-align:left;padding:12px;cursor:pointer}
+.mpost .thumb{width:56px;height:56px;font-size:24px}
+.mtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mtxt b{font-weight:400;text-transform:uppercase;font-size:14px}
+.mtxt small{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtxt em{font-style:normal;font-size:12px;color:var(--slate);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mrep{padding:0 12px 10px;font-size:12px;color:var(--ink)}
+.mrep b{color:var(--bad);font-weight:700}
+.mrep p{margin:6px 0 0;color:var(--slate)}
+.mrep small{color:var(--dim)}
+.mact{display:flex;gap:8px;padding:0 12px 12px;flex-wrap:wrap}
+.mact .btn{min-height:38px;padding:8px 14px;font-size:12px}
+.srow .av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--slate);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.role{align-self:center;font-size:10px;text-transform:uppercase;letter-spacing:.8px;padding:3px 8px;background:var(--thc);color:var(--navy);font-weight:700}
+.role.admin{background:var(--navy);color:#fff}
+.mcard.staff.open{outline:2px solid #000}
+.sedit{padding:0 12px 14px}
+.sedit label{margin-top:4px}
+.sedit select.f{border:1px solid var(--line)!important;margin-bottom:6px}
+.logrow{background:#fff;padding:11px 12px;margin-bottom:6px;font-size:13px;line-height:1.5}
+.logrow b{font-weight:700;color:var(--navy)}
+.logrow .why{color:var(--dim)}
+.logrow small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
 .acct{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #fff;background:#000;color:#fff;font-weight:700;cursor:pointer;text-transform:uppercase}
 .signin{background:#fff;padding:20px;margin-top:6px}
 .signin p{line-height:1.6;color:var(--slate);margin:0 0 6px}
@@ -247,7 +296,7 @@ small{font-size:11px}
 </style>
 </head>
 <body>
-<header class="hdr"><div class="t"><span class="lg"><i>THE</i>FLOWERY</span><span class="lg-sub">Staff stash journal</span></div><button class="acct" data-a="account" id="acctBtn" hidden></button></header>
+<header class="hdr"><div class="t"><span class="lg"><i>THE</i>FLOWERY</span><span class="lg-sub">Staff stash journal</span></div><button class="modbtn" data-a="mod" id="modBtn" aria-label="Moderation" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10V5.6L12 2.8z"/><path d="m8.8 12 2.2 2.2 4.3-4.4" stroke-linecap="round"/></svg><span class="badge" id="modBadge" hidden></span></button><button class="acct" data-a="account" id="acctBtn" hidden></button></header>
 <main id="main"></main>
 <nav><div class="in">
   <button data-a="tab" data-v="journal" id="t-journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.8" width="14.5" height="18.4" rx="1.8"/><path d="M9 2.8v18.4M12.4 7.6h4M12.4 11h4"/></svg>My journal</button>
@@ -261,7 +310,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "0.9.4";
+const VERSION = "1.0";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -349,17 +398,18 @@ async function loadMine() {
   S.loaded = true; if (tab === "journal") render();
 }
 async function loadFeed() {
-  let res; try { let qy = S.sb.from("feed").select("id,user_id,data,updated_at,store").order("updated_at", { ascending: false }).limit(300); if (scope === "store" && myStore()) qy = qy.eq("store", myStore()); res = await qy; } catch (e) { res = { error: e }; }
-  if (!res.error) { S.feed.clear(); res.data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id, store: r.store || r.data.store || "" }))); S.feedStore = scope === "store" ? myStore() : ""; cacheSave(); }
+  let res; try { let qy = S.sb.from("feed").select("id,user_id,data,updated_at,store,hidden,hidden_reason").order("updated_at", { ascending: false }).limit(300); if (scope === "store" && myStore()) qy = qy.eq("store", myStore()); res = await qy; } catch (e) { res = { error: e }; }
+  if (!res.error) { S.feed.clear(); res.data.forEach(r => S.feed.set(r.user_id + "/" + r.id, Object.assign({}, r.data, { id: r.id, author: r.user_id, store: r.store || r.data.store || "", hidden: !!r.hidden, hiddenReason: r.hidden_reason || "" }))); S.feedStore = scope === "store" ? myStore() : ""; cacheSave(); }
   else if (isNet(res.error)) S.offline = true;
   S.feedLoaded = true; if (tab === "feed") render();
 }
 function showAcct() { const b = $("#acctBtn"); b.hidden = false; b.textContent = (((S.me && S.me.display_name) || S.email || "?")[0] || "?").toUpperCase(); }
 async function loadMe() {
-  let res; try { res = await S.sb.from("profiles").select("display_name,store").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
+  let res; try { res = await S.sb.from("profiles").select("display_name,store,role").eq("id", S.uid).maybeSingle(); } catch (e) { res = { error: e }; }
   if (res.error) { try { S.me = JSON.parse(localStorage.getItem(K() + "_me")) || {}; } catch (e) { S.me = {}; } }
   else { S.me = res.data || {}; try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { } }
   S.profiles[S.uid] = { name: S.me.display_name || "" }; showAcct(); if (!res.error && scope === "store" && S.me.store && S.feedStore !== S.me.store) loadFeed();
+  if (!res.error) { loadMyReports(); modSetup(); }
   if (!res.error && (!S.me.display_name || !S.hasPw || !S.me.store)) A.account(null, null, true);
 }
 const PRIVATE = ["price", "where"];   // never copied to the community feed
@@ -421,6 +471,105 @@ async function runOp(op) {
     pub.store = pub.store || myStore(); chk(await S.sb.from("feed").upsert({ id: e.id, user_id: S.uid, data: pub, store: pub.store || null, updated_at: new Date().toISOString() }));
   } else chk(await S.sb.from("feed").delete().eq("id", e.id).eq("user_id", S.uid));
 }
+// ---------------------------------------------------------------- moderation
+S.myReports = new Set();
+async function loadMyReports() {
+  try { const { data } = await S.sb.from("reports").select("post_id,post_author").eq("reporter", S.uid); (data || []).forEach(r => S.myReports.add(r.post_author + "/" + r.post_id)); } catch (e) { }
+}
+let modWired = false;
+function modSetup() {
+  const b = $("#modBtn"); b.hidden = !isMod(); if (!isMod()) return;
+  refreshBadge();
+  if (!modWired) { modWired = true; S.sb.channel("reports-live").on("postgres_changes", { event: "*", schema: "public", table: "reports" }, () => { clearTimeout(modSetup.t); modSetup.t = setTimeout(refreshBadge, 400); }).subscribe(); document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshBadge(); }); }
+}
+async function refreshBadge() {
+  if (!isMod() || !S.live) return;
+  try {
+    const { count } = await S.sb.from("reports").select("id", { count: "exact", head: true }).eq("status", "open");
+    const n = count || 0, bd = $("#modBadge"); bd.hidden = !n; bd.textContent = n > 99 ? "99+" : n; S.openReports = n;
+  } catch (e) { }
+}
+const M = { tab: "queue", store: "all", data: null, loading: false, edit: null };
+async function modLoad() {
+  M.loading = true; M.data = null; M.err = ""; modRender();
+  const st = isAdmin() ? (M.store === "all" ? null : M.store) : myStore();
+  try {
+    if (M.tab === "queue") {
+      let rq = S.sb.from("reports").select("id,post_id,post_author,store,reporter,reason,note,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(300);
+      let hq = S.sb.from("feed").select("id,user_id,data,store,hidden,hidden_reason,hidden_at,hidden_by").eq("hidden", true).order("hidden_at", { ascending: false }).limit(100);
+      if (st) { rq = rq.eq("store", st); hq = hq.eq("store", st); }
+      const [r, h] = await Promise.all([rq, hq]); if (r.error) throw r.error; if (h.error) throw h.error;
+      const ids = [...new Set(r.data.map(x => x.post_id))];
+      const pr = ids.length ? await S.sb.from("feed").select("id,user_id,data,store,hidden,hidden_reason").in("id", ids) : { data: [] };
+      const post = row => Object.assign({}, row.data, { id: row.id, author: row.user_id, store: row.store || "", hidden: !!row.hidden, hiddenReason: row.hidden_reason || "" });
+      const posts = new Map((pr.data || []).map(x => [x.user_id + "/" + x.id, post(x)]));
+      const groups = new Map();
+      for (const x of r.data) { const k = x.post_author + "/" + x.post_id; if (!groups.has(k)) groups.set(k, { k, id: x.post_id, author: x.post_author, store: x.store, post: posts.get(k) || null, reports: [] }); groups.get(k).reports.push(x); }
+      M.data = { reported: [...groups.values()].filter(g => !(g.post && g.post.hidden)), hidden: h.data.map(post) };
+      await resolveProfiles([...new Set([...r.data.map(x => x.reporter), ...r.data.map(x => x.post_author), ...h.data.map(x => x.user_id), ...h.data.map(x => x.hidden_by)].filter(Boolean))]);
+    } else if (M.tab === "staff") {
+      const { data, error } = await S.sb.rpc("staff_list", { p_store: st }); if (error) throw error; M.data = data || [];
+    } else {
+      let lq = S.sb.from("mod_log").select("id,at,actor,action,post_id,post_author,store,target_user,detail").order("at", { ascending: false }).limit(150);
+      if (st) lq = lq.eq("store", st);
+      const { data, error } = await lq; if (error) throw error; M.data = data || [];
+      await resolveProfiles([...new Set(M.data.flatMap(x => [x.actor, x.target_user, x.post_author]).filter(Boolean))]);
+    }
+  } catch (e) { M.err = isNet(e) ? "You're offline. Moderation needs a connection." : (e.message || "Couldn't load."); }
+  M.loading = false; modRender();
+}
+const pname = id => id === S.uid ? "You" : (S.profiles[id] || {}).name || "Someone";
+const when = t => { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
+function modPostCard(p, extra, actions) {
+  if (!p) return `<div class="mcard"><div class="mhead"><b>This post was already deleted</b></div>${extra}<div class="mact">${actions}</div></div>`;
+  const t = TYPE[p.type] || TYPE.other, img = imgURL(p);
+  return `<div class="mcard"><button class="mpost" data-a="modopen" data-v="${esc(p.author + "/" + p.id)}"><span class="thumb">${img ? `<img src="${esc(img)}" alt="">` : t[2]}</span><span class="mtxt"><b>${esc(p.product || p.strain || t[1])}</b><small>${esc(pname(p.author))}${p.store ? " · " + esc(p.store) : ""}${p.rating ? " · " + starsTxt(p.rating) : ""}</small>${p.thoughts ? `<em>${esc(p.thoughts)}</em>` : ""}</span></button>${extra}<div class="mact">${actions}</div></div>`;
+}
+function modBodyHTML() {
+  if (M.loading) return `<div class="empty">Loading…</div>`;
+  if (M.err) return `<div class="note">${esc(M.err)}</div>`;
+  const d = M.data;
+  if (M.tab === "queue") {
+    let h = `<h4 class="mh">Reported <span>${d.reported.length}</span></h4>`;
+    h += d.reported.length ? d.reported.map(g => {
+      const tal = {}; g.reports.forEach(r => tal[r.reason] = (tal[r.reason] || 0) + 1);
+      const extra = `<div class="mrep"><b>⚑ ${g.reports.length} report${g.reports.length > 1 ? "s" : ""}:</b> ${Object.entries(tal).map(([k, c]) => esc(k) + (c > 1 ? " ×" + c : "")).join(", ")}${g.reports.filter(r => r.note).map(r => `<p>“${esc(r.note)}” <small>— ${esc(pname(r.reporter))}, ${esc(when(r.created_at))}</small></p>`).join("")}</div>`;
+      const k = esc(g.k);
+      return modPostCard(g.post, extra, `${g.post ? `<button class="btn" data-a="qhide" data-v="${k}">Hide</button>` : ""}<button class="btn" data-a="qdismiss" data-v="${k}">Dismiss</button>${g.post ? `<button class="btn bad" data-a="qremove" data-v="${k}">Remove</button>` : ""}`);
+    }).join("") : `<p class="mnone">No open reports. 🎉</p>`;
+    h += `<h4 class="mh">Hidden posts <span>${d.hidden.length}</span></h4>`;
+    h += d.hidden.length ? d.hidden.map(p => modPostCard(p, `<div class="mrep">Hidden${p.hiddenReason ? " for " + esc(p.hiddenReason.toLowerCase()) : ""}.</div>`, `<button class="btn" data-a="qrestore" data-v="${esc(p.author + "/" + p.id)}">Restore</button><button class="btn bad" data-a="qremove" data-v="${esc(p.author + "/" + p.id)}">Remove</button>`)).join("") : `<p class="mnone">Nothing hidden.</p>`;
+    return h;
+  }
+  if (M.tab === "staff") {
+    if (!d.length) return `<p class="mnone">No staff yet.</p>`;
+    return `<p class="mnote">${d.length} ${d.length > 1 ? "people" : "person"}. Tap someone to ${isAdmin() ? "change their store or role" : "move them to another store"}.</p>` + d.map(u => {
+      const open = M.edit === u.id, canEdit = isAdmin() || (u.role === "staff" && u.store === myStore());
+      return `<div class="mcard staff${open ? " open" : ""}"><button class="srow" data-a="staffedit" data-v="${esc(u.id)}"><span class="av">${esc(((u.display_name || u.email || "?")[0] || "?").toUpperCase())}</span><span class="mtxt"><b>${esc(u.display_name || "(no name yet)")}${u.id === S.uid ? " (you)" : ""}</b><small>${esc(u.email || "")}</small><small>${esc(u.store || "No store")} · Last active ${u.last_active ? esc(when(u.last_active)) : "never"}</small></span>${u.role !== "staff" ? `<span class="role ${esc(u.role)}">${esc(u.role)}</span>` : ""}</button>
+      ${open ? (canEdit ? `<div class="sedit"><label>Store</label><select class="f" id="se-store">${(CAT.stores || []).map(x => `<option ${u.store === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+        ${isAdmin() ? `<label>Role</label><select class="f" id="se-role">${["staff", "moderator", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r === "staff" ? "Staff" : r === "moderator" ? "Store moderator" : "Admin (all stores)"}</option>`).join("")}</select>` : ""}
+        <button class="btn p" data-a="staffsave" data-v="${esc(u.id)}" style="margin-top:12px;width:100%">Save changes</button></div>` : `<div class="sedit"><small style="color:var(--dim)">Only an admin can change this person.</small></div>`) : ""}</div>`;
+    }).join("");
+  }
+  if (!d.length) return `<p class="mnone">No activity yet.</p>`;
+  const verb = { hide: "hid", restore: "restored", remove: "removed", dismiss: "dismissed reports on", store: "moved", role: "changed the role of" };
+  return d.map(x => `<div class="logrow"><b>${esc(pname(x.actor))}</b> ${verb[x.action] || esc(x.action)} ${x.action === "store" || x.action === "role" ? esc(x.detail || "") : `“${esc((x.detail || "").split(" — ")[0] || "a post")}”${x.post_author ? ` by ${esc(pname(x.post_author))}` : ""}${(x.detail || "").includes(" — ") ? ` <span class="why">— ${esc(x.detail.split(" — ").slice(1).join(" — "))}</span>` : ""}`}<small>${esc(when(x.at))}${x.store ? " · " + esc(x.store) : ""}</small></div>`).join("");
+}
+function modRender() {
+  if (!S.modOpen) return;
+  const tabs = [["queue", "Queue" + (S.openReports ? ` (${S.openReports})` : "")], ["staff", "Staff"], ["log", "Log"]];
+  openSheet(`<div class="bar"><button class="btn" data-a="modclose">‹ Back</button><h2>Moderation</h2></div><div class="mwrap">
+    <div class="seg">${tabs.map(([k, l]) => `<button class="${M.tab === k ? "on" : ""}" data-a="modtab" data-v="${k}">${l}</button>`).join("")}</div>
+    ${isAdmin() ? `<label class="mlab">Store</label><select class="f" id="modStore"><option value="all" ${M.store === "all" ? "selected" : ""}>All stores</option>${(CAT.stores || []).map(x => `<option ${M.store === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>` : `<p class="mnote">📍 ${esc(myStore() || "No store")} · store moderator</p>`}
+    <div id="modBody">${modBodyHTML()}</div></div>`);
+}
+async function modAct(kind, author, id, reason) {
+  const call = kind === "remove" ? S.sb.rpc("mod_remove", { p_id: id, p_author: author, p_reason: reason || null })
+    : kind === "dismiss" ? S.sb.rpc("mod_dismiss", { p_id: id, p_author: author })
+    : S.sb.rpc("mod_hide", { p_id: id, p_author: author, p_hide: kind === "hide", p_reason: reason || null });
+  const { error } = await call; if (error) throw error;
+  refreshBadge(); loadFeed();
+}
 async function resolveProfiles(ids) {
   if (!S.sb || !S.live || !ids.length) return;
   const need = ids.filter(i => !(i in S.profiles)); if (!need.length) return;
@@ -448,6 +597,10 @@ let fview = "posts", fpick = false, fxOpen = false, fsJust = false, sortOpen = f
 // ---- team ratings: shared posts grouped by brand + product
 const CAT = window.CATALOG || { brands: [], strains: {}, products: {}, patterns: {}, stores: [] };
 const myStore = () => (S.me && S.me.store) || "";
+const myRole = () => (S.me && S.me.role) || "staff";
+const isAdmin = () => myRole() === "admin", isMod = () => isAdmin() || myRole() === "moderator";
+const canMod = st => isAdmin() || (myRole() === "moderator" && !!st && st === myStore());
+const REASONS = ["Off-topic", "Inaccurate info", "Inappropriate", "Customer or private info", "Duplicate post", "Other"];
 const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const pkey = e => norm(e.brand) + "|" + norm(e.product || e.strain);
 const tally = (list, f) => { const m = {}; list.forEach(e => (e[f] || []).forEach(x => m[x] = (m[x] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
@@ -455,7 +608,7 @@ let TEAM = new Map();
 function buildTeam() {
   const G = new Map();
   for (const e of S.feed.values()) {
-    if (!norm(e.product || e.strain)) continue;
+    if (e.hidden || !norm(e.product || e.strain)) continue;
     const k = pkey(e); let g = G.get(k);
     if (!g) G.set(k, g = { k, entries: [] });
     g.entries.push(e);
@@ -483,10 +636,10 @@ function entryCard(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
   const author = feed ? authorHTML(e.author, e.store) : "";
   const own = feed && e.author === S.uid;
-  return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
+  return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}${feed && e.hidden ? " hid" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
     <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : t[2]}</div>
     <div class="einfo">${author}<b>${esc(e.product || e.strain || t[1])}</b><div class="sub">${esc([e.brand, e.strain && e.product ? e.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
-    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
+    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${feed && e.hidden ? `<span class="tag hidtag">Hidden by a moderator</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
 }
 function teamTag(e) { const g = TEAM.get(pkey(e)); return g && g.n >= 2 ? `<span class="tag team">Team ★ ${g.avg.toFixed(1)} · ${g.n}</span>` : ""; }
 function productCard(g) {
@@ -624,7 +777,31 @@ function detailHTML(e, feed) {
     ${feed ? "" : S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button class="tog ${e.shared ? "on" : ""}" data-a="toggleshare" aria-label="Share"></button></div>
       <div class="share" style="margin-top:8px;border-left:5px solid var(--thc)"><div><b>★ Staff pick</b><small>Recommend it to the team. Picks are marked in the feed and can be filtered.</small></div><button class="tog ${e.pick ? "on" : ""}" data-a="togglepick" aria-label="Staff pick"></button></div>` : ""}
     ${feed ? "" : `<div style="margin-top:20px"><button class="btn bad" data-a="del">Delete entry</button></div>`}
+    ${postToolsHTML(e, feed)}
   </div></div>`;
+}
+// the shared copy of an entry (your own entries open from your journal, not the feed)
+const postOf = (e, feed) => feed ? e : S.feed.get(S.uid + "/" + e.id);
+function postToolsHTML(e, feed) {
+  const p = postOf(e, feed); if (!p || S.mode !== "db") return "";
+  let h = "";
+  if (p.hidden) h += `<div class="note" style="margin-top:20px;border-left-color:var(--bad)"><b>Hidden by a moderator.</b> Only you${p.author !== S.uid ? " (the author)" : ""} and moderators can see it.${p.hiddenReason ? ` Reason: ${esc(p.hiddenReason)}.` : ""}</div>`;
+  if (p.author !== S.uid && !p.hidden) h += S.myReports.has(p.author + "/" + p.id) ? `<p class="reported">⚑ You reported this post. A moderator will take a look.</p>` : `<button class="linkbtn" data-a="report">⚑ Report this post</button>`;
+  if (canMod(p.store)) h += `<div class="sec modsec"><h3>Moderate</h3><div class="modbtns">${p.hidden ? `<button class="btn" data-a="modrestore">Restore to feed</button>` : `<button class="btn" data-a="modhide">Hide from feed</button>`}<button class="btn bad" data-a="modremove">Remove post</button></div><small>Hiding keeps the post so it can be restored. Removing takes it out of the feed for good; the author's private journal entry stays.</small></div>`;
+  return h;
+}
+// small bottom pop-up for picking a reason
+function choose(title, opts, noteLabel) {
+  return new Promise(res => {
+    const d = document.createElement("div"); d.className = "pop";
+    d.innerHTML = `<div class="popc" role="dialog" aria-label="${esc(title)}"><div class="smh">${esc(title)}</div>${noteLabel ? `<textarea class="f" id="popnote" rows="2" maxlength="300" placeholder="${esc(noteLabel)}"></textarea>` : ""}${opts.map(o => `<button class="popo" data-x="${esc(o)}">${esc(o)}</button>`).join("")}<button class="btn" data-x="__cancel" style="width:100%;margin-top:10px">Cancel</button></div>`;
+    document.body.appendChild(d);
+    d.addEventListener("click", ev => {
+      const b = ev.target.closest("[data-x]");
+      if (ev.target === d || (b && b.dataset.x === "__cancel")) { d.remove(); res(null); return; }
+      if (b) { const note = ((d.querySelector("#popnote") || {}).value || "").trim(); d.remove(); res({ v: b.dataset.x, note }); }
+    });
+  });
 }
 async function drawQR(text) {
   const im = $("#qrimg"); if (!im) return;
@@ -772,7 +949,35 @@ const A = {
     try { const r = await S.sb.from("feed").delete().eq("id", id).eq("user_id", S.uid); if (r.error) throw r.error; S.feed.delete(S.uid + "/" + id); cacheSave(); closeSheet(); render(); toast("Removed from the feed"); }
     catch (e) { toast(isNet(e) ? "You're offline. Try again when you're connected." : "Couldn't remove it: " + e.message, 4); }
   },
-  close() { closeSheet(); },
+  close() { closeSheet(); if (S.fromMod) { S.fromMod = false; A.mod(true); } },
+  mod(keep) { if (!isMod()) return; S.modOpen = true; if (!keep) { M.tab = "queue"; M.edit = null; } modLoad(); },
+  modclose() { S.modOpen = false; closeSheet(); },
+  modtab(v) { M.tab = v; M.edit = null; modLoad(); },
+  modopen(k) {
+    const g = M.data && M.tab === "queue" ? [...M.data.reported.map(x => x.post), ...M.data.hidden].find(p => p && p.author + "/" + p.id === k) : null;
+    if (!g) return; S.modOpen = false; S.fromMod = true; showDetail(g, true);
+  },
+  async qhide(k) { const [a, id] = k.split("/"); const c = await choose("Why hide this post?", REASONS); if (!c) return; try { await modAct("hide", a, id, c.v); toast("Post hidden"); modLoad(); } catch (e) { toast("Couldn't hide: " + e.message, 4); } },
+  async qrestore(k) { const [a, id] = k.split("/"); try { await modAct("restore", a, id); toast("Post restored"); modLoad(); } catch (e) { toast("Couldn't restore: " + e.message, 4); } },
+  async qdismiss(k) { const [a, id] = k.split("/"); try { await modAct("dismiss", a, id); toast("Reports dismissed"); modLoad(); } catch (e) { toast("Couldn't dismiss: " + e.message, 4); } },
+  async qremove(k) { const [a, id] = k.split("/"); const c = await choose("Remove this post for good? Pick a reason.", REASONS); if (!c) return; try { await modAct("remove", a, id, c.v); toast("Post removed"); modLoad(); } catch (e) { toast("Couldn't remove: " + e.message, 4); } },
+  staffedit(id) { M.edit = M.edit === id ? null : id; modRender(); },
+  async staffsave(id) {
+    const st = $("#se-store").value, rl = $("#se-role") ? $("#se-role").value : null, u = (M.data || []).find(x => x.id === id);
+    if (rl && rl !== u.role && !confirm(`Make ${u.display_name || u.email} ${rl === "staff" ? "regular staff" : rl === "moderator" ? "a store moderator" : "an admin for all stores"}?`)) return;
+    try { const { error } = await S.sb.rpc("set_staff", { p_user: id, p_store: st, p_role: rl }); if (error) throw error; toast("Saved"); M.edit = null; if (id === S.uid) loadMe(); modLoad(); }
+    catch (e) { toast("Couldn't save: " + e.message, 4); }
+  },
+  async report() {
+    const p = postOf(cur.e, cur.feed); if (!p) return;
+    const c = await choose("What's wrong with this post?", REASONS, "Add a note for the moderator (optional)"); if (!c) return;
+    try { const { error } = await S.sb.from("reports").insert({ post_id: p.id, post_author: p.author, store: p.store || null, reporter: S.uid, reason: c.v, note: c.note || null }); if (error && error.code !== "23505") throw error;
+      S.myReports.add(p.author + "/" + p.id); showDetail(cur.e, cur.feed); toast("Thanks, a moderator will take a look."); }
+    catch (e) { toast(isNet(e) ? "You're offline. Try again when you're connected." : "Couldn't send the report: " + e.message, 4); }
+  },
+  async modhide() { const p = postOf(cur.e, cur.feed); const c = await choose("Why hide this post?", REASONS); if (!c) return; try { await modAct("hide", p.author, p.id, c.v); p.hidden = true; p.hiddenReason = c.v; showDetail(cur.e, cur.feed); toast("Hidden from the feed"); } catch (e) { toast("Couldn't hide: " + e.message, 4); } },
+  async modrestore() { const p = postOf(cur.e, cur.feed); try { await modAct("restore", p.author, p.id); p.hidden = false; p.hiddenReason = ""; showDetail(cur.e, cur.feed); toast("Restored to the feed"); } catch (e) { toast("Couldn't restore: " + e.message, 4); } },
+  async modremove() { const p = postOf(cur.e, cur.feed); const c = await choose("Remove this post for good? Pick a reason.", REASONS); if (!c) return; try { await modAct("remove", p.author, p.id, c.v); if (p.author === S.uid) { const m = S.mine.get(p.id); if (m) { m.shared = false; m.pick = false; cacheSave(); } } S.feed.delete(p.author + "/" + p.id); A.close(); render(); toast("Post removed"); } catch (e) { toast("Couldn't remove: " + e.message, 4); } },
   edit() { const e = cur.e; closeSheet(); openEditor(e, false); },
   canceledit() { const id = form.e.id; closeSheet(); const e = S.mine.get(id); if (e) showDetail(e, false); },
   type(v, b) { form.e.type = v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); },
@@ -857,7 +1062,7 @@ const A = {
     try {
       const { error } = await S.sb.from("profiles").upsert({ id: S.uid, display_name: n, store: stv, updated_at: new Date().toISOString() });
       if (error) throw error;
-      const moved = (S.me && S.me.store) !== stv; S.me = { display_name: n, store: stv }; S.profiles[S.uid] = { name: n };
+      const moved = (S.me && S.me.store) !== stv; S.me = { display_name: n, store: stv, role: myRole() }; S.profiles[S.uid] = { name: n };
       try { localStorage.setItem(K() + "_me", JSON.stringify(S.me)); } catch (e) { }
       if (p1) {
         const r = await S.sb.auth.updateUser({ password: p1, data: { has_password: true } });
@@ -920,6 +1125,7 @@ function showSugg(f) {
   box.innerHTML = list.slice(0, 6).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}${f === "strain" && CAT.strains[o.v] ? `<small>${esc(CAT.strains[o.v])}</small>` : ""}</button>`).join("");
 }
 document.addEventListener("focusin", ev => { if (ev.target.id === "f-product") showSugg("product"); });
+document.addEventListener("change", ev => { if (ev.target.id === "modStore") { M.store = ev.target.value; modLoad(); } });
 document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
 document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
 document.addEventListener("input", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
