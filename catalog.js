@@ -29,7 +29,7 @@ window.CATALOG = {
     "Gelato 41": "Hybrid", "Gelato Cake": "Indica-leaning", "Ghost Train Haze": "Sativa", "Girl Scout Cookies": "Hybrid", "God's Gift": "Indica",
     "Golden Goat": "Sativa-leaning", "Gorilla Glue #4": "Hybrid", "Granddaddy Purple": "Indica",
     "Grape Ape": "Indica", "Grape Gas": "Hybrid", "Grape Pie": "Indica-leaning", "Green Crack": "Sativa", "Guava": "Hybrid",
-    "Guava Lato": "Hybrid", "Harlequin": "CBD", "Headband": "Hybrid", "Hindu Kush": "Indica", "Ice Cream Cake": "Indica-leaning",
+    "Guava Lato": "Hybrid", "Harlequin": "", "Headband": "Hybrid", "Hindu Kush": "Indica", "Ice Cream Cake": "Indica-leaning",
     "Island Sweet Skunk": "Sativa", "Jack Herer": "Sativa", "Jealousy": "Hybrid", "Jet Fuel": "Sativa-leaning", "Juicy Fruit": "Hybrid",
     "Kosher Kush": "Indica", "Kush Mints": "Hybrid", "LA Confidential": "Indica", "Larry OG": "Hybrid", "Lava Cake": "Indica-leaning",
     "Lemon Cherry Gelato": "Hybrid", "Lemon Haze": "Sativa", "Lemon Kush": "Hybrid", "Lemon OG": "Hybrid", "Lemon Skunk": "Sativa-leaning",
@@ -42,7 +42,7 @@ window.CATALOG = {
     "Strawberry Cough": "Sativa", "Sundae Driver": "Hybrid", "Super Lemon Haze": "Sativa", "Super Silver Haze": "Sativa", "Superboof": "Hybrid",
     "Tangie": "Sativa", "Tropicana Cookies": "Sativa-leaning", "Trainwreck": "Sativa-leaning", "Triangle Kush": "Indica-leaning", "Wedding Cake": "Indica-leaning",
     "White Runtz": "Hybrid", "White Truffle": "Indica-leaning", "White Widow": "Hybrid", "Zkittlez": "Indica-leaning", "Zoap": "Hybrid",
-    "ACDC": "CBD", "Cannatonic": "CBD", "Charlotte's Web": "CBD", "Ringo's Gift": "CBD", "Sour Space Candy": "CBD"
+    "ACDC": "", "Cannatonic": "", "Charlotte's Web": "", "Ringo's Gift": "", "Sour Space Candy": ""
   },
   // real product names seen on The Flowery NY menu; brand -> products
   products: {
