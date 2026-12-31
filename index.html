@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.10</title>
+<title>The Flowery Stash Journal v0.8</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -109,6 +109,7 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .trow p{margin:3px 0 0;font-size:12px;color:var(--slate);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .sugg{display:flex;flex-direction:column;background:#fff;border-top:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.08)}
 .sugg:empty{display:none}
+.sgh{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);padding:9px 14px 5px}
 .sg{border:0;background:#fff;text-align:left;padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
 .sg:active{background:var(--bg)}
 .sg small{color:var(--dim);margin-left:6px;font-size:11px;text-transform:uppercase}
@@ -252,9 +253,10 @@ small{font-size:11px}
 <div id="toast"></div>
 <input type="file" id="photoIn" accept="image/*" hidden>
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
+<script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "0.7.10";
+const VERSION = "0.8";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -627,8 +629,8 @@ function editorHTML(e, isNew) {
   <form id="ef" onsubmit="return false">
     <fieldset><legend>What is it?</legend><div class="types">${TYPES.map(t => `<button type="button" class="chip ${e.type === t[0] ? "on" : ""}" data-a="type" data-v="${t[0]}"><span>${t[2]}</span>${t[1]}</button>`).join("")}</div>
       <label for="f-brand">Brand</label><input class="f" id="f-brand" name="brand" value="${esc(e.brand)}" placeholder="e.g. Cookies" autocomplete="off"><div class="sugg" id="sg-brand"></div>
-      <label for="f-product">Product name</label><input class="f" id="f-product" name="product" value="${esc(e.product)}" placeholder="e.g. Cereal Milk 3.5g" autocomplete="off"><div class="sugg" id="sg-product"></div>
       <label for="f-strain">Strain</label><input class="f" id="f-strain" name="strain" value="${esc(e.strain)}" placeholder="e.g. Blue Dream" autocomplete="off"><div class="sugg" id="sg-strain"></div>
+      <label for="f-product">Product name</label><input class="f" id="f-product" name="product" value="${esc(e.product)}" placeholder="e.g. Blue Dream 3.5g" autocomplete="off"><div class="sugg" id="sg-product"></div>
       <label>Leaning</label><div class="chips">${LEANS.map(l => `<button type="button" class="chip ${e.lean === l ? "on" : ""}" data-a="lean" data-v="${l}">${l}</button>`).join("")}</div>
       <div class="grid2"><div><label for="f-thc">THC (% or mg)</label><input class="f" id="f-thc" name="thc" value="${esc(e.thc)}" placeholder="24%" inputmode="decimal"></div><div><label for="f-cbd">CBD</label><input class="f" id="f-cbd" name="cbd" value="${esc(e.cbd)}" placeholder="<1%" inputmode="decimal"></div></div>
       <label for="f-date">Date tried</label><input class="f" id="f-date" name="date" type="date" value="${esc(e.date)}"></fieldset>
@@ -733,6 +735,8 @@ const A = {
   },
   sugg(f, b) {
     const inp = $("#f-" + f); if (!inp) return; inp.value = b.dataset.x; $("#sg-" + f).innerHTML = "";
+    if (f === "strain" && form && !form.e.lean && CAT.strains[inp.value]) { const lb = document.querySelector(`#sheet [data-a="lean"][data-v="${CAT.strains[inp.value]}"]`); if (lb) lb.click(); }
+    if (f === "product" && !$("#f-brand").value.trim()) { for (const [b, list] of Object.entries(CAT.products)) if (list.includes(inp.value)) { $("#f-brand").value = b; break; } }
     if (f === "product") {   // fill in what the team already logged for this product
       const brand = norm($("#f-brand").value), all = [...S.mine.values(), ...S.feed.values()].filter(e => norm(e.product) === norm(inp.value) && (!brand || norm(e.brand) === brand));
       const src = all.sort((a, z) => (z.updated || z.sharedAt || 0) - (a.updated || a.sharedAt || 0))[0];
@@ -858,24 +862,44 @@ const A = {
 document.addEventListener("click", ev => { if (sortOpen && !ev.target.closest(".sortwrap")) { sortOpen = false; render(); }
   const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
 // ---- suggestions from what you and the team have already logged, so names stay consistent
+const CAT = window.CATALOG || { brands: [], strains: {}, products: {}, patterns: {} };
 function vocab(field, brand) {
   const m = new Map();
-  for (const e of [...S.mine.values(), ...S.feed.values()]) {
+  for (const e of [...S.mine.values(), ...S.feed.values()]) {   // what the team has logged comes first
     const v = String(e[field] || "").trim(); if (!v) continue;
     if (brand && norm(e.brand) !== norm(brand)) continue;
     const k = norm(v), o = m.get(k) || { forms: {}, c: 0, brand: e.brand }; o.forms[v] = (o.forms[v] || 0) + 1; o.c++; m.set(k, o);
   }
-  return [...m.values()].map(o => ({ v: Object.entries(o.forms).sort((a, b) => b[1] - a[1])[0][0], c: o.c, brand: o.brand }));
+  const out = [...m.values()].map(o => ({ v: Object.entries(o.forms).sort((a, b) => b[1] - a[1])[0][0], c: o.c, brand: o.brand }));
+  const have = new Set(out.map(o => norm(o.v)));
+  const add = (v, b) => { if (!have.has(norm(v))) { have.add(norm(v)); out.push({ v, c: 0, brand: b, cat: true }); } };
+  if (field === "brand") CAT.brands.forEach(b => add(b));
+  if (field === "strain") Object.keys(CAT.strains).forEach(x => add(x));
+  if (field === "product") for (const [b, list] of Object.entries(CAT.products)) if (!brand || norm(b) === norm(brand)) list.forEach(p => add(p, b));
+  return out;
+}
+// naming patterns for the chosen type, built from the strain ("Blue Dream 3.5g")
+function patternNames() {
+  const st = ($("#f-strain") || {}).value; const t = form && form.e.type;
+  if (!st || !st.trim() || !CAT.patterns[t]) return [];
+  return CAT.patterns[t].map(p => p.replace("{strain}", st.trim()));
 }
 function showSugg(f) {
   const inp = $("#f-" + f), box = $("#sg-" + f); if (!inp || !box) return;
-  const raw = inp.value.trim(), t = norm(raw); if (!t) { box.innerHTML = ""; return; }
+  const raw = inp.value.trim(), t = norm(raw);
+  if (!t) {   // empty product field: offer the naming patterns
+    const pats = f === "product" ? patternNames() : [];
+    box.innerHTML = pats.length ? `<div class="sgh">Suggested names</div>` + pats.map(v => `<button type="button" class="sg" data-a="sugg" data-v="product" data-x="${esc(v)}">${esc(v)}</button>`).join("") : "";
+    return;
+  }
   const brand = f === "product" ? $("#f-brand").value.trim() : "";
   let list = vocab(f, brand); if (f === "product" && brand && !list.some(o => norm(o.v).includes(t))) list = vocab(f);
+  if (f === "product") patternNames().forEach(v => { if (!list.some(o => norm(o.v) === norm(v))) list.push({ v, c: 0, pat: true }); });
   list = list.filter(o => norm(o.v).includes(t) && o.v !== raw);
-  list.sort((a, b) => (norm(b.v).startsWith(t) - norm(a.v).startsWith(t)) || b.c - a.c);
-  box.innerHTML = list.slice(0, 5).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}</button>`).join("");
+  list.sort((a, b) => (norm(b.v).startsWith(t) - norm(a.v).startsWith(t)) || b.c - a.c || (a.pat ? -1 : 0) - (b.pat ? -1 : 0) || a.v.localeCompare(b.v));
+  box.innerHTML = list.slice(0, 6).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}${f === "strain" && CAT.strains[o.v] ? `<small>${esc(CAT.strains[o.v])}</small>` : ""}</button>`).join("");
 }
+document.addEventListener("focusin", ev => { if (ev.target.id === "f-product") showSugg("product"); });
 document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
 document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
 document.addEventListener("input", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
