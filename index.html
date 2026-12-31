@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.1</title>
+<title>The Flowery Stash Journal v1.2</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -229,6 +229,18 @@ input[type=date].f{color-scheme:light}
 .chip.on{background:var(--navy);color:#fff}
 .chip.neg{color:var(--slate)}
 .chip.neg.on{background:var(--bad);color:#fff}
+.fhint{color:var(--dim);font-size:12px;margin:0 0 10px}
+.tchip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px}
+.tchip{position:relative}
+.tchip:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--thc);color:var(--navy);font:700 10px/18px Roboto,Arial,sans-serif;text-align:center}
+.tchip small{font-size:10px;text-transform:none;color:var(--dim);letter-spacing:0}
+.tchip.on small{color:#cfe0f0}
+.ttot{float:right;font-size:12px;color:var(--dim);letter-spacing:.5px;font-weight:400;margin-top:6px}
+.tlist2{display:grid;gap:6px}
+.trow2{background:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.trow2 b{font-weight:700;color:var(--navy);text-transform:uppercase;font-size:13px}
+.trow2 small{color:var(--dim);font-size:11px}
+.tcount.terp span{background:#eaf7f8}
 .types{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .types .chip{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;font-family:Roboto,Inter,"Helvetica Neue",Arial,system-ui,sans-serif;font-size:11px;font-weight:700;letter-spacing:.2px;color:#4a5262}
 .types .chip svg{width:30px;height:30px}
@@ -344,7 +356,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.1";
+const VERSION = "1.2";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -357,6 +369,9 @@ const typeIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const LEANS = ["Indica", "Indica-leaning", "Hybrid", "Sativa-leaning", "Sativa"];
 const EFFECTS = ["Relaxed", "Happy", "Euphoric", "Uplifted", "Creative", "Focused", "Energetic", "Giggly", "Talkative", "Sleepy", "Hungry", "Calm", "Body high", "Head high", "Tingly", "Couch-lock", "Pain relief", "Stress relief"];
 const NEG = ["Dry mouth", "Dry eyes", "Anxious", "Paranoid", "Dizzy", "Headache", "Racing heart", "Groggy"];
+// common cannabis terpenes and what they smell like
+const TERPS = [["Myrcene", "earthy, musky"], ["Limonene", "citrus"], ["Caryophyllene", "pepper, spice"], ["Pinene", "pine"], ["Linalool", "floral, lavender"], ["Humulene", "hoppy, woody"], ["Terpinolene", "fresh, herbal"], ["Ocimene", "sweet, herbal"], ["Bisabolol", "chamomile, honey"], ["Nerolidol", "woody, floral"], ["Valencene", "orange"], ["Eucalyptol", "minty, cool"], ["Geraniol", "rose"], ["Farnesene", "green apple"], ["Guaiol", "piney, rosy"], ["Camphene", "damp woods"]];
+const TERP_AROMA = Object.fromEntries(TERPS);
 const FLAVORS = ["Earthy", "Pine", "Citrus", "Lemon", "Sweet", "Berry", "Grape", "Tropical", "Diesel", "Skunky", "Spicy", "Pepper", "Woody", "Floral", "Herbal", "Mint", "Vanilla", "Cheese", "Coffee", "Chocolate", "Fruity", "Gassy"];
 const STRAINS = ["Northern Lights", "Blue Dream", "Durban Poison", "OG Kush", "White Widow", "Granddaddy Purple", "Jack Herer", "Sour Diesel", "GSC", "Gelato", "Wedding Cake", "Gorilla Glue #4", "Pineapple Express", "Green Crack", "Purple Punch", "Zkittlez", "Runtz", "Ice Cream Cake", "Mac 1", "Biscotti", "Apple Fritter", "Lemon Haze", "Super Lemon Haze", "Trainwreck", "AK-47", "Bubba Kush", "Strawberry Cough", "Tangie", "Harlequin", "ACDC", "Cherry Pie", "Do-Si-Dos", "Mimosa", "Animal Mints", "Lava Cake", "Banana Kush", "Chemdawg", "Platinum OG", "Skywalker OG", "Super Silver Haze"];
 
@@ -667,7 +682,7 @@ function buildTeam() {
     Object.assign(g, { name: top.product || top.strain, brand: top.brand, strain: top.strain, lean: top.lean, type: top.type, photo: g.entries.find(e => imgURL(e)) || null });
     g.n = r.length; g.avg = r.length ? r.reduce((a, e) => a + +e.rating, 0) / r.length : 0;
     g.people = new Set(g.entries.map(e => e.author)).size;
-    g.picks = g.entries.filter(e => e.pick); g.eff = tally(g.entries, "effects"); g.fla = tally(g.entries, "flavors");
+    g.picks = g.entries.filter(e => e.pick); g.eff = tally(g.entries, "effects"); g.fla = tally(g.entries, "flavors"); g.ter = tally(g.entries, "terps");
     g.latest = Math.max(...g.entries.map(e => e.sharedAt || 0));
   }
   TEAM = G; return G;
@@ -675,11 +690,11 @@ function buildTeam() {
 function matches(e) {
   const s = q.trim().toLowerCase();
   return (ftype === "all" || e.type === ftype) && (!fpick || e.pick)
-    && (!fx.size || [...fx].every(x => (e.effects || []).includes(x) || (e.flavors || []).includes(x)))
-    && (!s || [e.product, e.brand, e.strain, e.lean, e.otherType, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" ")].join(" ").toLowerCase().includes(s));
+    && (!fx.size || [...fx].every(x => (e.effects || []).includes(x) || (e.flavors || []).includes(x) || (e.terps || []).includes(x)))
+    && (!s || [e.product, e.brand, e.strain, e.lean, e.otherType, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" "), (e.terps || []).join(" ")].join(" ").toLowerCase().includes(s));
 }
 // a product group matches when the team's posts on it, taken together, match
-const groupAsEntry = g => ({ type: g.type, product: g.name, brand: g.brand, strain: g.strain, lean: g.lean, pick: g.picks.length > 0, effects: g.eff.map(x => x[0]), flavors: g.fla.map(x => x[0]), thoughts: g.entries.map(e => e.thoughts || "").join(" ") });
+const groupAsEntry = g => ({ type: g.type, product: g.name, brand: g.brand, strain: g.strain, lean: g.lean, pick: g.picks.length > 0, effects: g.eff.map(x => x[0]), flavors: g.fla.map(x => x[0]), terps: g.ter.map(x => x[0]), thoughts: g.entries.map(e => e.thoughts || "").join(" ") });
 function entryCard(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
   const author = feed ? authorHTML(e.author, e.store) : "";
@@ -708,6 +723,7 @@ function teamHTML(g, skipId) {
     ${g.picks.length ? `<p style="margin:10px 0 0"><span class="tag pick">★ Staff pick</span> <small style="color:var(--slate)">${esc(names(g.picks))}</small></p>` : ""}
     ${g.eff.length ? `<div class="tcount">${g.eff.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
     ${g.fla.length ? `<div class="tcount">${g.fla.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
+    ${g.ter.length ? `<div class="tcount terp">${g.ter.slice(0, 6).map(([x, c]) => `<span>${esc(x)}<em>×${c}</em></span>`).join("")}</div>` : ""}
     <div class="tlist">${(skipId ? others : g.entries).map(x => `<button class="trow ${x.author === S.uid ? "me" : ""}" data-a="openfeed" data-v="${esc(x.author + "/" + x.id)}"><span class="av">${esc(((x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "?")[0] || "?").toUpperCase())}</span><div><b>${esc(x.author === S.uid ? "You" : (S.profiles[x.author] || {}).name || "Someone")}</b> ${x.rating ? `<span class="stars">${starsTxt(x.rating)}</span>` : ""}${x.pick ? ` <span class="tag pick">★</span>` : ""}${x.thoughts ? `<p>${esc(x.thoughts)}</p>` : ""}</div></button>`).join("")}</div></div>`;
 }
 function authorHTML(u, store) {
@@ -735,14 +751,14 @@ function searchHTML() {
 function filtersHTML() {
   return `
     <div class="pwrap"><div class="pills ptypes"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${typeIcon(t[0])}${t[1]}</button>`).join("")}</div></div>
-    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button><span class="sortwrap"><button class="pill psort ${sortOpen ? "on" : ""}" data-a="sortmenu" aria-haspopup="true" aria-expanded="${sortOpen}">↕ ${SORTS.find(x => x[0] === sort)[1]} ${sortOpen ? "▴" : "▾"}</button>${sortOpen ? `<div class="smenu" role="menu"><div class="smh">Sort by</div>${SORTS.map(([k, l, d]) => `<button role="menuitemradio" aria-checked="${sort === k}" class="${sort === k ? "on" : ""}" data-a="setsort" data-v="${k}"><span>${l}</span><small>${d}</small></button>`).join("")}</div>` : ""}</span>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
+    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; more${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button><span class="sortwrap"><button class="pill psort ${sortOpen ? "on" : ""}" data-a="sortmenu" aria-haspopup="true" aria-expanded="${sortOpen}">↕ ${SORTS.find(x => x[0] === sort)[1]} ${sortOpen ? "▴" : "▾"}</button>${sortOpen ? `<div class="smenu" role="menu"><div class="smh">Sort by</div>${SORTS.map(([k, l, d]) => `<button role="menuitemradio" aria-checked="${sort === k}" class="${sort === k ? "on" : ""}" data-a="setsort" data-v="${k}"><span>${l}</span><small>${d}</small></button>`).join("")}</div>` : ""}</span>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
     ${fxOpen ? fxPanelHTML() : ""}`;
 }
 function fxPanelHTML() {
   const src = tab === "journal" ? [...S.mine.values()] : [...S.feed.values()];
-  const ef = tally(src, "effects").map(x => x[0]), fl = tally(src, "flavors").map(x => x[0]);
+  const ef = tally(src, "effects").map(x => x[0]), fl = tally(src, "flavors").map(x => x[0]), te = tally(src, "terps").map(x => x[0]);
   const chip = x => `<button class="chip ${fx.has(x) ? "on" : ""}" data-a="fx" data-v="${esc(x)}">${esc(x)}</button>`;
-  return `<div class="fxpanel">${ef.length || fl.length ? "" : `<p style="margin:0;color:var(--dim);font-size:12px">No effects or flavors logged yet.</p>`}${ef.length ? `<h4>Effects</h4><div class="chips">${ef.map(chip).join("")}</div>` : ""}${fl.length ? `<h4>Flavors</h4><div class="chips">${fl.map(chip).join("")}</div>` : ""}<p style="margin:10px 0 0;color:var(--dim);font-size:11px">Pick several to find products with all of them.</p>${fx.size ? `<button class="clr" data-a="fxclear">Clear</button>` : ""}</div>`;
+  return `<div class="fxpanel">${ef.length || fl.length || te.length ? "" : `<p style="margin:0;color:var(--dim);font-size:12px">No effects, flavors or terpenes logged yet.</p>`}${ef.length ? `<h4>Effects</h4><div class="chips">${ef.map(chip).join("")}</div>` : ""}${fl.length ? `<h4>Flavors</h4><div class="chips">${fl.map(chip).join("")}</div>` : ""}${te.length ? `<h4>Terpenes</h4><div class="chips">${te.map(chip).join("")}</div>` : ""}<p style="margin:10px 0 0;color:var(--dim);font-size:11px">Pick several to find products with all of them.</p>${fx.size ? `<button class="clr" data-a="fxclear">Clear</button>` : ""}</div>`;
 }
 function render() {
   $("#t-journal").classList.toggle("on", tab === "journal"); $("#t-feed").classList.toggle("on", tab === "feed");
@@ -819,6 +835,7 @@ function detailHTML(e, feed) {
     <div class="sec"><div class="kv">${kv.map(([k, v]) => `<span>${esc(k)}</span><span${k === "Type" ? ' class="kvt"' : ""}>${k === "Type" ? typeIcon(t[0]) : ""}${esc(v)}</span>`).join("")}</div></div>
     ${(e.effects || []).length ? `<div class="sec"><h3>Effects</h3><div class="chips">${e.effects.map(x => `<span class="chip ${NEG.includes(x) ? "neg on" : "on"}">${esc(x)}</span>`).join("")}</div></div>` : ""}
     ${(e.flavors || []).length ? `<div class="sec"><h3>Flavor</h3><div class="chips">${e.flavors.map(x => `<span class="chip on">${esc(x)}</span>`).join("")}</div></div>` : ""}
+    ${(e.terps || []).length || e.terpTotal ? `<div class="sec"><h3>Terpenes${e.terpTotal ? `<span class="ttot">${esc(e.terpTotal)} total</span>` : ""}</h3><div class="tlist2">${(e.terps || []).map((x, n) => `<div class="trow2"><b>${n === 0 ? "Top · " : ""}${esc(x)}</b><small>${esc(TERP_AROMA[x] || "")}</small></div>`).join("")}</div></div>` : ""}
     ${e.thoughts ? `<div class="sec"><h3>Thoughts</h3><div class="thoughts">${esc(e.thoughts)}</div></div>` : ""}
     ${teamHTML(TEAM.get(pkey(e)), e.id)}
     ${e.qr ? `<div class="sec"><h3>Product QR code</h3><div class="qrbox"><img id="qrimg" alt="QR code"><div class="txt">${/^https:\/\//i.test(e.qr) ? `<a href="${esc(e.qr)}" target="_blank" rel="noopener noreferrer">Open link ↗</a><br>` : ""}${esc(e.qr)}</div></div></div>` : ""}
@@ -861,7 +878,7 @@ function closeSheet() { if (S.needSetup) { toast("Finish setting up your account
 function showDetail(e, feed) { cur = { e, feed }; openSheet(detailHTML(e, feed)); if (e.qr) drawQR(e.qr); }
 
 // ---------------------------------------------------------------- editor
-function blank() { return { id: uid8(), created: Date.now(), date: today(), type: "flower", brand: "", product: "", strain: "", lean: "", thc: "", cbd: "", rating: 0, effects: [], flavors: [], thoughts: "", qr: "", photo: "", price: "", where: "", shared: false }; }
+function blank() { return { id: uid8(), created: Date.now(), date: today(), type: "flower", brand: "", product: "", strain: "", lean: "", thc: "", cbd: "", rating: 0, effects: [], flavors: [], terps: [], terpTotal: "", thoughts: "", qr: "", photo: "", price: "", where: "", shared: false }; }
 function editorHTML(e, isNew) {
   const chipList = (arr, sel, key, neg) => arr.map(x => `<button type="button" class="chip ${neg ? "neg" : ""} ${sel.includes(x) ? "on" : ""}" data-a="chip" data-k="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join("");
   return `<div class="bar"><button class="btn" data-a="${isNew ? "close" : "canceledit"}">Cancel</button><h2>${isNew ? "New entry" : "Edit entry"}</h2><button class="btn p" data-a="save" id="saveBtn">Save</button></div>
@@ -876,6 +893,8 @@ function editorHTML(e, isNew) {
     <fieldset><legend>Rating</legend><div class="rate" id="rate">${rateHTML(e.rating)}</div><small style="color:var(--dim)">Tap a star twice for a half star.</small></fieldset>
     <fieldset><legend>Effects</legend><label>Pretty great</label><div class="chips">${chipList(EFFECTS, e.effects, "effects")}</div><label>Not so great</label><div class="chips">${chipList(NEG, e.effects, "effects", 1)}</div></fieldset>
     <fieldset><legend>Flavor & aroma</legend><div class="chips">${chipList(FLAVORS, e.flavors, "flavors")}</div></fieldset>
+    <fieldset><legend>Terpenes</legend><p class="fhint">Check the label or lab results. Tap them in order, strongest first.</p><div class="chips terps">${TERPS.map(([x, a]) => `<button type="button" class="chip tchip ${(e.terps || []).includes(x) ? "on" : ""}" data-a="chip" data-k="terps" data-v="${esc(x)}" data-n="${(e.terps || []).indexOf(x) + 1 || ""}">${esc(x)}<small>${esc(a)}</small></button>`).join("")}</div>
+      <label for="f-terpTotal">Total terpenes</label><input class="f" id="f-terpTotal" name="terpTotal" value="${esc(e.terpTotal || "")}" placeholder="e.g. 1.56%" inputmode="decimal" autocomplete="off" style="max-width:160px"></fieldset>
     <fieldset><legend>Thoughts</legend><textarea class="f" id="f-thoughts" name="thoughts" placeholder="How was it? Would you buy it again?">${esc(e.thoughts)}</textarea></fieldset>
     <fieldset><legend>Photos</legend><div class="pstrip" id="pstrip">${photoStripHTML(e)}</div><div id="photoMsg" style="font-size:12px;color:var(--dim);margin-top:8px">Up to ${MAXP}. Tap a photo to make it the cover.</div></fieldset>
     <fieldset><legend>Product QR code</legend><div class="qrrow"><input class="f" id="f-qr" name="qr" value="${esc(e.qr)}" placeholder="Scan it or paste the code/link" autocomplete="off"><button type="button" class="btn" data-a="scan">📷 Scan</button></div><small style="color:var(--dim)">Scans with your camera, or from a photo of the code if the camera isn't available.</small></fieldset>
@@ -904,7 +923,7 @@ function photoStripHTML(e) {
 }
 const setPhotos = list => { form.e.photos = list.slice(0, MAXP); form.e.photo = form.e.photos[0] || ""; $("#pstrip").innerHTML = photoStripHTML(form.e); };
 function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
-function readForm() { const f = form.e; if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
+function readForm() { const f = form.e; if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "terpTotal", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
 
 // photos: shrink, then upload to the artifact's asset store (or keep a small copy on this device)
 async function shrink(file, max = 1280, q = 0.82) {
@@ -1062,7 +1081,8 @@ const A = {
     else if (v !== "other") w.innerHTML = "";
   },
   lean(v, b) { form.e.lean = form.e.lean === v ? "" : v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.v === form.e.lean)); },
-  chip(v, b) { const k = b.dataset.k, arr = form.e[k]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0); },
+  chip(v, b) { const k = b.dataset.k, arr = form.e[k] || (form.e[k] = []); const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0);
+    if (k === "terps") document.querySelectorAll('#sheet [data-k="terps"]').forEach(c => c.dataset.n = arr.indexOf(c.dataset.v) + 1 || ""); },   // number terpenes in the order tapped
   star(v) { v = +v; const r = form.e.rating; form.e.rating = r === v ? v - 0.5 : r === v - 0.5 ? 0 : v; $("#rate").innerHTML = rateHTML(form.e.rating); },
   photo() { $("#photoIn").click(); },
   pdel(n) { const ph = photosOf(form.e); ph.splice(+n, 1); setPhotos(ph); },
