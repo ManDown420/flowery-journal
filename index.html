@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.0.6</title>
+<title>The Flowery Stash Journal v1.0.7</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -161,10 +161,11 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .trow div{flex:1;min-width:0}
 .trow b{font-weight:400;font-size:12px;text-transform:uppercase;color:var(--navy)}
 .trow p{margin:3px 0 0;font-size:12px;color:var(--slate);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sheet.lifting form{padding-bottom:75vh}
 .sugg{display:flex;flex-direction:column;background:#fff;border-top:1px solid var(--line);box-shadow:0 6px 14px rgba(0,0,0,.08)}
 .sugg:empty{display:none}
 .sgh{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);padding:9px 14px 5px}
-.sg{border:0;background:#fff;text-align:left;padding:12px 14px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
+.sg{border:0;background:#fff;text-align:left;padding:10px 14px;border-bottom:1px solid #eee;cursor:pointer;font-size:14px}
 .sg:active{background:var(--bg)}
 .sg small{color:var(--dim);margin-left:6px;font-size:11px;text-transform:uppercase}
 .legend{display:flex;gap:16px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;margin:0 0 12px}
@@ -319,7 +320,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.0.6";
+const VERSION = "1.0.7";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -1143,9 +1144,28 @@ function showSugg(f) {
   if (f === "product") patternNames().forEach(v => { if (!list.some(o => norm(o.v) === norm(v))) list.push({ v, c: 0, pat: true }); });
   list = list.filter(o => norm(o.v).includes(t) && o.v !== raw);
   list.sort((a, b) => (norm(b.v).startsWith(t) - norm(a.v).startsWith(t)) || b.c - a.c || (a.pat ? -1 : 0) - (b.pat ? -1 : 0) || a.v.localeCompare(b.v));
-  box.innerHTML = list.slice(0, 6).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}${f === "strain" && CAT.strains[o.v] ? `<small>${esc(CAT.strains[o.v])}</small>` : ""}</button>`).join("");
+  setTimeout(() => liftField(inp), 0);
+  box.innerHTML = list.slice(0, 5).map(o => `<button type="button" class="sg" data-a="sugg" data-v="${f}" data-x="${esc(o.v)}">${esc(o.v)}${f === "product" && o.brand && !brand ? `<small>${esc(o.brand)}</small>` : ""}${o.c > 1 ? `<small>×${o.c}</small>` : ""}${f === "strain" && CAT.strains[o.v] ? `<small>${esc(CAT.strains[o.v])}</small>` : ""}</button>`).join("");
 }
 document.addEventListener("focusin", ev => { if (ev.target.id === "f-product") showSugg("product"); });
+// keep a field with suggestions near the top of the screen so the list isn't hidden behind the keyboard
+const SUGG_FIELD = /^f-(brand|product|strain|otherType)$/;
+function liftField(inp) {
+  const sh = $("#sheet"); if (!sh || sh.classList.contains("hide") || document.activeElement !== inp) return;
+  const bar = sh.querySelector(".bar"), lab = inp.previousElementSibling && inp.previousElementSibling.tagName === "LABEL" ? inp.previousElementSibling : inp;
+  const d = lab.getBoundingClientRect().top - sh.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 10;
+  if (Math.abs(d) > 6) sh.scrollTop += d;
+}
+document.addEventListener("focusin", ev => {
+  if (!SUGG_FIELD.test(ev.target.id || "")) return;
+  const sh = $("#sheet"); if (sh) sh.classList.add("lifting");   // room below so the field can scroll up
+  setTimeout(() => liftField(ev.target), 320);                    // after the keyboard has opened
+});
+document.addEventListener("focusout", ev => {
+  if (!SUGG_FIELD.test(ev.target.id || "")) return;
+  setTimeout(() => { const sh = $("#sheet"); if (sh && !SUGG_FIELD.test((document.activeElement || {}).id || "")) sh.classList.remove("lifting"); }, 300);
+});
+if (window.visualViewport) visualViewport.addEventListener("resize", () => { const a = document.activeElement; if (a && SUGG_FIELD.test(a.id || "")) liftField(a); });
 document.addEventListener("change", ev => { if (ev.target.id === "modStore") { M.store = ev.target.value; modLoad(); } });
 document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
 document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
