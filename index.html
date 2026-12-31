@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.6</title>
+<title>The Flowery Stash Journal v0.7.7</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -66,6 +66,12 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .seg{display:flex;border:1px solid #000;margin:0 0 14px}
 .seg button{flex:1;border:0;background:#fff;padding:11px;text-transform:uppercase;letter-spacing:1px;font-size:12px;cursor:pointer}
 .seg button.on{background:#000;color:#fff}
+.top.c{gap:8px}
+.top.c h1{flex:1 1 auto;min-width:0;letter-spacing:2px;font-size:20px}
+.top.c .iconbtn{width:40px;height:40px}
+.seg.sm{margin:0 0 0 auto;flex:none;border-radius:999px;overflow:hidden}
+.seg.sm button{padding:9px 11px;font-size:11px;letter-spacing:.6px}
+@media (max-width:370px){.top.c h1{font-size:18px;letter-spacing:1px}.seg.sm button{padding:8px 8px;font-size:10px;letter-spacing:.3px}}
 .fxpanel{background:#fff;padding:12px 12px 14px;margin:-4px 0 14px}
 .fxpanel h4{margin:4px 0 8px;font-size:12px;color:var(--navy);letter-spacing:1px;text-transform:uppercase}
 .fxpanel h4:not(:first-child){margin-top:14px}
@@ -234,7 +240,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.6";
+const VERSION = "0.7.7";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -526,14 +532,14 @@ function render() {
     if (all.length) h += filtersHTML();
     h += `<div id="listWrap">${listHTML()}</div>`;
   } else {
-    h += `<div class="hero-band"><div class="top"><h1>Community</h1>${S.mode === "db" && S.feed.size ? searchBtn() : ""}</div><div class="kicker">What the team is sampling</div></div>`;
+    h += `<div class="hero-band"><div class="top c"><h1>Community</h1>${S.mode === "db" && S.feed.size ? `<div class="seg sm"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + searchBtn() : ""}</div><div class="kicker">What the team is sampling</div></div>`;
     if (S.mode !== "db") h += `<div class="empty"><div class="big">🌎</div><p>The community feed needs a connection to the server.</p></div>`;
     else {
       if (S.offline) h += `<div class="note">You're offline, so this is the feed as it was last loaded.</div>`;
       const all = [...S.feed.values()];
       resolveProfiles([...new Set(all.map(e => e.author))]);
       if (all.length && SO[tab]) h += searchRow();
-      if (all.length) h += `<div class="seg"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + filtersHTML();
+      if (all.length) h += filtersHTML();
       h += `<div id="listWrap">${listHTML()}</div>`;
     }
   }
