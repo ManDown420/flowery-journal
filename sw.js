@@ -1,5 +1,5 @@
 // Stash Journal offline support: keeps the app, its libraries and viewed photos on the phone.
-const CACHE = "sj-v1.0.5";
+const CACHE = "sj-v1.0.6";
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(["./", "./index.html", "./catalog.js"])).catch(() => { }));
   self.skipWaiting();

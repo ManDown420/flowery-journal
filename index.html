@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.0.5</title>
+<title>The Flowery Stash Journal v1.0.6</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -319,7 +319,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.0.5";
+const VERSION = "1.0.6";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -850,7 +850,7 @@ function editorHTML(e, isNew) {
 }
 function rateHTML(r) { let h = ""; for (let i = 1; i <= 5; i++) h += `<button type="button" class="${r >= i ? "on" : r >= i - 0.5 ? "half" : ""}" data-a="star" data-v="${i}" aria-label="${i} stars">★</button>`; return h + `<span class="v">${r ? (+r).toFixed(1) : "–"}</span>`; }
 function openEditor(e, isNew) { form = { e: JSON.parse(JSON.stringify(e)), isNew }; openSheet(editorHTML(form.e, isNew)); }
-function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Rosin badder cart, infused honey…" autocomplete="off"></div>`; }
+function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
 function readForm() { const f = form.e; for (const k of ["otherType", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
 
 // photos: shrink, then upload to the artifact's asset store (or keep a small copy on this device)
@@ -1120,6 +1120,7 @@ function vocab(field, brand) {
   const add = (v, b) => { if (!have.has(norm(v))) { have.add(norm(v)); out.push({ v, c: 0, brand: b, cat: true }); } };
   if (field === "brand") CAT.brands.forEach(b => add(b));
   if (field === "strain") Object.keys(CAT.strains).forEach(x => add(x));
+  if (field === "otherType") (CAT.otherTypes || []).forEach(x => add(x));
   if (field === "product") for (const [b, list] of Object.entries(CAT.products)) if (!brand || norm(b) === norm(brand)) list.forEach(p => add(p, b));
   return out;
 }
@@ -1147,8 +1148,8 @@ function showSugg(f) {
 document.addEventListener("focusin", ev => { if (ev.target.id === "f-product") showSugg("product"); });
 document.addEventListener("change", ev => { if (ev.target.id === "modStore") { M.store = ev.target.value; modLoad(); } });
 document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
-document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
-document.addEventListener("input", ev => { const m = /^f-(brand|product|strain)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
+document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
+document.addEventListener("input", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
 document.addEventListener("input", ev => { if (ev.target.id === "q") { q = ev.target.value; const w = $("#listWrap"); if (w) w.innerHTML = listHTML(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort = ev.target.value; render(); } });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); if (ev.key === "Enter" && (ev.target.id === "lpw" || ev.target.id === "lid")) { ev.preventDefault(); A.pwlogin(); } });

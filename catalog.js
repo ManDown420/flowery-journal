@@ -15,6 +15,8 @@ window.CATALOG = {
     "STIIIZY", "SUPER DOPE", "Synergy", "Tarot Tokes", "The Mechanic Farm", "To The Moon", "Toke Folks", "Trap To Table", "TribeTokes", "Urbanxtracts",
     "Vitabudz", "Weekenders", "Wyld", "Zizzle"
   ],
+  // starter suggestions for the "Other" type description
+  otherTypes: ["Moon Rocks", "Kief", "Shake", "Smalls", "Rosin", "Infused Honey", "Infused Syrup", "Infused Butter", "Drink Mix Powder", "Breath Strips", "Mints", "Chewing Gum", "Transdermal Patch", "Bath Bomb", "Suppository"],
   // strain: leaning (only where it's well established; "" = varies by grower)
   strains: {
     "Acapulco Gold": "Sativa", "Afghan Kush": "Indica", "Alien OG": "Hybrid", "Amnesia Haze": "Sativa", "Animal Cookies": "Indica-leaning",
