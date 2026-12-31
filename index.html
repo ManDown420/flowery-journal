@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.9</title>
+<title>The Flowery Stash Journal v0.7.10</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -53,6 +53,16 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .prow2{gap:5px}
 
 .psort{color:var(--ink)}
+.sortwrap{position:relative;display:inline-flex}
+.smenu{position:absolute;top:calc(100% + 6px);right:0;z-index:6;min-width:200px;background:#fff;border:1px solid #000;box-shadow:0 10px 24px rgba(0,0,0,.14);animation:smIn .16s ease-out}
+.smh{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);padding:10px 14px 6px}
+.smenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;border-top:1px solid #eee;background:#fff;padding:11px 14px 11px 34px;text-align:left;cursor:pointer;position:relative}
+.smenu button span{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink)}
+.smenu button small{font-size:11px;color:var(--dim)}
+.smenu button.on span{color:var(--navy);font-weight:700}
+.smenu button.on::before{content:"";position:absolute;left:14px;top:15px;width:8px;height:4px;border-left:2px solid var(--navy);border-bottom:2px solid var(--navy);transform:rotate(-45deg)}
+.smenu button:active{background:var(--bg)}
+@keyframes smIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pwrap::before{animation:none}}
 .pill{flex:none;border:1px solid #000;background:#fff;border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
 .pill.on{background:#000;color:#fff}
@@ -244,7 +254,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.9";
+const VERSION = "0.7.10";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -427,7 +437,7 @@ function signinHTML() {
 
 // ---------------------------------------------------------------- views
 let tab = "journal", q = "", ftype = "all", sort = "new", cur = null, form = null;
-let fview = "posts", fpick = false, fxOpen = false, fsJust = false; const SO = { journal: false, feed: false }; const fx = new Set();   // SO: search open, per tab
+let fview = "posts", fpick = false, fxOpen = false, fsJust = false, sortOpen = false; const SORTS = [["new", "Newest", "Most recent first"], ["rating", "Rating", "Highest rated first"], ["name", "A–Z", "By product name"]]; const SO = { journal: false, feed: false }; const fx = new Set();   // SO: search open, per tab
 // ---- team ratings: shared posts grouped by brand + product
 const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const pkey = e => norm(e.brand) + "|" + norm(e.product || e.strain);
@@ -509,7 +519,7 @@ function searchHTML() {
 function filtersHTML() {
   return `
     <div class="pwrap"><div class="pills ptypes"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div></div>
-    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button><button class="pill psort" data-a="sortcycle" aria-label="Change sort order">↕ ${sort === "rating" ? "Rating" : sort === "name" ? "A–Z" : "Newest"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
+    <div class="pills prow2"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button><span class="sortwrap"><button class="pill psort ${sortOpen ? "on" : ""}" data-a="sortmenu" aria-haspopup="true" aria-expanded="${sortOpen}">↕ ${SORTS.find(x => x[0] === sort)[1]} ${sortOpen ? "▴" : "▾"}</button>${sortOpen ? `<div class="smenu" role="menu"><div class="smh">Sort by</div>${SORTS.map(([k, l, d]) => `<button role="menuitemradio" aria-checked="${sort === k}" class="${sort === k ? "on" : ""}" data-a="setsort" data-v="${k}"><span>${l}</span><small>${d}</small></button>`).join("")}</div>` : ""}</span>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
     ${fxOpen ? fxPanelHTML() : ""}`;
 }
 function fxPanelHTML() {
@@ -695,7 +705,7 @@ $("#qrIn").addEventListener("change", async ev => {
 
 // ---------------------------------------------------------------- actions
 const A = {
-  tab(v) { tab = v; q = ""; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
+  tab(v) { tab = v; q = ""; sortOpen = false; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
   new() { openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
   fpick() { fpick = !fpick; render(); },
@@ -703,7 +713,8 @@ const A = {
   fx(v) { fx.has(v) ? fx.delete(v) : fx.add(v); render(); },
   fxclear() { fx.clear(); render(); },
   fview(v) { fview = v; render(); },
-  sortcycle() { sort = sort === "new" ? "rating" : sort === "rating" ? "name" : "new"; render(); },
+  sortmenu() { sortOpen = !sortOpen; render(); },
+  setsort(v) { sort = v; sortOpen = false; render(); },
   fsearch() { SO[tab] = !SO[tab]; if (!SO[tab] && q) q = ""; fsJust = SO[tab]; render(); fsJust = false; if (SO[tab]) { const i = $("#q"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 120); } },
   openprod(k) {
     const g = TEAM.get(k); if (!g) return; const t = TYPE[g.type] || TYPE.other, img = g.photo && imgURL(g.photo);
@@ -844,7 +855,8 @@ const A = {
     closeSheet(); openEditor(e, true); toast("Copied the product details. Add your own take!");
   },
 };
-document.addEventListener("click", ev => { const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
+document.addEventListener("click", ev => { if (sortOpen && !ev.target.closest(".sortwrap")) { sortOpen = false; render(); }
+  const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { ev.preventDefault(); f(b.dataset.v, b); } });
 // ---- suggestions from what you and the team have already logged, so names stay consistent
 function vocab(field, brand) {
   const m = new Map();
