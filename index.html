@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v0.7.4</title>
+<title>The Flowery Stash Journal v0.7.5</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -193,8 +193,13 @@ small{font-size:11px}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn.on{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #000}
-.mstats{display:flex;gap:6px;flex:none}
-.mstats div{background:#fff;padding:4px 7px;text-align:center;min-width:44px}
+.mstats{display:flex;gap:5px;flex:none;margin-left:auto}
+.top h1{white-space:nowrap}
+.top.j{gap:8px}
+.top.j h1{flex:1 1 auto;min-width:0;letter-spacing:2px;font-size:20px}
+.top.j .iconbtn{width:40px;height:40px}
+@media (max-width:370px){.top.j h1{font-size:18px;letter-spacing:1px}.mstats div{min-width:36px;padding:3px 4px}}
+.mstats div{background:#fff;padding:4px 6px;text-align:center;min-width:40px}
 .mstats b{display:block;font-size:15px;line-height:1.1;color:var(--navy)}
 .mstats span{display:block;font-size:8px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-top:1px}
 .top{align-items:center}
@@ -218,7 +223,7 @@ small{font-size:11px}
 <input type="file" id="qrIn" accept="image/*" capture="environment" hidden>
 <script>
 "use strict";
-const VERSION = "0.7.4";
+const VERSION = "0.7.5";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -401,7 +406,7 @@ function signinHTML() {
 
 // ---------------------------------------------------------------- views
 let tab = "journal", q = "", ftype = "all", sort = "new", cur = null, form = null;
-let fview = "posts", fpick = false, fxOpen = false, fsOpen = false, fsJust = false; const fx = new Set();
+let fview = "posts", fpick = false, fxOpen = false, fsJust = false; const SO = { journal: false, feed: false }; const fx = new Set();   // SO: search open, per tab
 // ---- team ratings: shared posts grouped by brand + product
 const norm = v => String(v || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const pkey = e => norm(e.brand) + "|" + norm(e.product || e.strain);
@@ -473,11 +478,15 @@ function filtered(list) {
   a.sort(sort === "rating" ? (x, y) => (y.rating || 0) - (x.rating || 0) : sort === "name" ? (x, y) => String(x.product || x.strain).localeCompare(String(y.product || y.strain)) : (x, y) => (y.date || "").localeCompare(x.date || "") || (y.created || 0) - (x.created || 0));
   return a;
 }
+function searchBtn() {
+  return `<button class="iconbtn ${SO[tab] ? "on" : ""}" data-a="fsearch" aria-label="${SO[tab] ? "Close search" : "Search"}">${SO[tab] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>`}</button>`;
+}
+function searchRow() { return fsJust ? searchHTML().replace('<div class="search">', '<div class="search anim">') : searchHTML(); }
 function searchHTML() {
   return `<div class="search"><input id="q" type="search" placeholder="Search products, strains, effects…" value="${esc(q)}" autocomplete="off"><select id="sort"><option value="new" ${sort === "new" ? "selected" : ""}>Newest</option><option value="rating" ${sort === "rating" ? "selected" : ""}>Top rated</option><option value="name" ${sort === "name" ? "selected" : ""}>A–Z</option></select></div>`;
 }
 function filtersHTML() {
-  return `${tab === "feed" ? "" : searchHTML()}
+  return `
     <div class="pills"><button class="pill ${ftype === "all" ? "on" : ""}" data-a="ftype" data-v="all">All</button>${TYPES.map(t => `<button class="pill ${ftype === t[0] ? "on" : ""}" data-a="ftype" data-v="${t[0]}">${t[2]} ${t[1]}</button>`).join("")}</div>
     <div class="pills"><button class="pill ${fpick ? "on" : ""}" data-a="fpick">★ Staff picks</button><button class="pill ${fx.size || fxOpen ? "on" : ""}" data-a="fxopen">Effects &amp; flavors${fx.size ? ` (${fx.size})` : ""} ${fxOpen ? "▴" : "▾"}</button>${[...fx].map(x => `<button class="pill on" data-a="fx" data-v="${esc(x)}">${esc(x)} ✕</button>`).join("")}</div>
     ${fxOpen ? fxPanelHTML() : ""}`;
@@ -498,20 +507,21 @@ function render() {
   if (tab === "journal") {
     const all = [...S.mine.values()], list = filtered(all);
     const avg = all.length ? (all.reduce((a, e) => a + (+e.rating || 0), 0) / all.filter(e => e.rating).length || 0) : 0;
-    h += `<div class="hero-band"><div class="top"><h1>My journal</h1>${all.length ? `<div class="mstats"><div><b>${all.length}</b><span>entries</span></div><div><b>${new Set(all.map(e => (e.strain || "").toLowerCase()).filter(Boolean)).size}</b><span>strains</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>avg rating</span></div></div>` : ""}</div><div class="kicker">${all.length ? "Every product you've sampled" : "Log what you sample"}</div></div>`;
+    h += `<div class="hero-band"><div class="top j"><h1>My journal</h1>${all.length ? `<div class="mstats"><div><b>${all.length}</b><span>entries</span></div><div><b>${new Set(all.map(e => (e.strain || "").toLowerCase()).filter(Boolean)).size}</b><span>strains</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>avg</span></div></div>` : ""}${all.length ? searchBtn() : ""}</div><div class="kicker">${all.length ? "Every product you've sampled" : "Log what you sample"}</div></div>`;
     if (S.mode === "local") h += `<div class="note">Can't reach the server right now, so entries are saving on this device only.</div>`;
     if (S.err) h += `<div class="note">Couldn't load your journal: ${esc(S.err)}</div>`;
     if (S.mode === "db" && (S.offline || OUT.length)) h += `<div class="note">${S.offline ? "You're offline. " : ""}${OUT.length ? `${OUT.length} change${OUT.length > 1 ? "s" : ""} saved on this phone ${S.offline ? "will sync when you're back online." : "syncing…"}` : "Your entries are saved on this phone and will sync when you're back online."}</div>`;
+    if (all.length && SO[tab]) h += searchRow();
     if (all.length) h += filtersHTML();
     h += `<div id="listWrap">${listHTML()}</div>`;
   } else {
-    h += `<div class="hero-band"><div class="top"><h1>Community</h1>${S.mode === "db" && S.feed.size ? `<button class="iconbtn ${fsOpen ? "on" : ""}" data-a="fsearch" aria-label="${fsOpen ? "Close search" : "Search"}">${fsOpen ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>` : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>`}</button>` : ""}</div><div class="kicker">What the team is sampling</div></div>`;
+    h += `<div class="hero-band"><div class="top"><h1>Community</h1>${S.mode === "db" && S.feed.size ? searchBtn() : ""}</div><div class="kicker">What the team is sampling</div></div>`;
     if (S.mode !== "db") h += `<div class="empty"><div class="big">🌎</div><p>The community feed needs a connection to the server.</p></div>`;
     else {
       if (S.offline) h += `<div class="note">You're offline, so this is the feed as it was last loaded.</div>`;
       const all = [...S.feed.values()];
       resolveProfiles([...new Set(all.map(e => e.author))]);
-      if (all.length && fsOpen) h += fsJust ? searchHTML().replace('<div class="search">', '<div class="search anim">') : searchHTML();
+      if (all.length && SO[tab]) h += searchRow();
       if (all.length) h += `<div class="seg"><button class="${fview === "posts" ? "on" : ""}" data-a="fview" data-v="posts">Posts</button><button class="${fview === "products" ? "on" : ""}" data-a="fview" data-v="products">Products</button></div>` + filtersHTML();
       h += `<div id="listWrap">${listHTML()}</div>`;
     }
@@ -651,7 +661,7 @@ $("#qrIn").addEventListener("change", async ev => {
 
 // ---------------------------------------------------------------- actions
 const A = {
-  tab(v) { tab = v; q = ""; ftype = "all"; render(); scrollTo(0, 0); },
+  tab(v) { tab = v; q = ""; ftype = "all"; SO.journal = SO.feed = false; render(); scrollTo(0, 0); },
   new() { openEditor(blank(), true); },
   ftype(v) { ftype = v; render(); },
   fpick() { fpick = !fpick; render(); },
@@ -659,7 +669,7 @@ const A = {
   fx(v) { fx.has(v) ? fx.delete(v) : fx.add(v); render(); },
   fxclear() { fx.clear(); render(); },
   fview(v) { fview = v; render(); },
-  fsearch() { fsOpen = !fsOpen; if (!fsOpen && q) q = ""; fsJust = fsOpen; render(); fsJust = false; if (fsOpen) { const i = $("#q"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 120); } },
+  fsearch() { SO[tab] = !SO[tab]; if (!SO[tab] && q) q = ""; fsJust = SO[tab]; render(); fsJust = false; if (SO[tab]) { const i = $("#q"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 120); } },
   openprod(k) {
     const g = TEAM.get(k); if (!g) return; const t = TYPE[g.type] || TYPE.other, img = g.photo && imgURL(g.photo);
     cur = null; openSheet(`<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2></div>
