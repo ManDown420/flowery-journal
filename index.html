@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.0.4</title>
+<title>The Flowery Stash Journal v1.0.5</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -276,12 +276,15 @@ small{font-size:11px}
 #toast.on{opacity:1}
 /* search opening: grows out of the search button, then a teal ring pulses around the box */
 .search.anim{animation:sOpen .45s cubic-bezier(.2,.9,.25,1) both}
+.otherf{margin-top:12px}
+.otherf.anim{animation:sOpen .45s cubic-bezier(.2,.9,.25,1) both}
+.otherf.anim input{animation:sRing 1.1s .45s ease-out 2}
 .search.anim input{animation:sRing 1.1s .45s ease-out 2}
 @keyframes sOpen{from{opacity:0;transform:translateY(-10px);clip-path:inset(0 0 0 88% round 999px)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 0)}}
 @keyframes sRing{0%{box-shadow:0 0 0 0 rgba(42,199,207,.75)}100%{box-shadow:0 0 0 10px rgba(42,199,207,0)}}
 .iconbtn svg{transition:transform .3s}
 .iconbtn.on svg{transform:rotate(90deg)}
-@media (prefers-reduced-motion:reduce){.search.anim,.search.anim input{animation:none}}
+@media (prefers-reduced-motion:reduce){.search.anim,.search.anim input,.otherf.anim,.otherf.anim input{animation:none}}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn.on{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #000}
@@ -316,7 +319,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.0.4";
+const VERSION = "1.0.5";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -638,7 +641,7 @@ function matches(e) {
   const s = q.trim().toLowerCase();
   return (ftype === "all" || e.type === ftype) && (!fpick || e.pick)
     && (!fx.size || [...fx].every(x => (e.effects || []).includes(x) || (e.flavors || []).includes(x)))
-    && (!s || [e.product, e.brand, e.strain, e.lean, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" ")].join(" ").toLowerCase().includes(s));
+    && (!s || [e.product, e.brand, e.strain, e.lean, e.otherType, e.thoughts, (e.effects || []).join(" "), (e.flavors || []).join(" ")].join(" ").toLowerCase().includes(s));
 }
 // a product group matches when the team's posts on it, taken together, match
 const groupAsEntry = g => ({ type: g.type, product: g.name, brand: g.brand, strain: g.strain, lean: g.lean, pick: g.picks.length > 0, effects: g.eff.map(x => x[0]), flavors: g.fla.map(x => x[0]), thoughts: g.entries.map(e => e.thoughts || "").join(" ") });
@@ -773,7 +776,7 @@ function listHTML() {
 // ---------------------------------------------------------------- detail
 function detailHTML(e, feed) {
   const t = TYPE[e.type] || TYPE.other, img = imgURL(e);
-  const kv = [["Type", t[1]], ["Brand", e.brand], ["Strain", e.strain], ["Leaning", e.lean], ["THC", e.thc], ["CBD", e.cbd], ["Tried", fmtDate(e.date)], ["Price", feed ? "" : e.price], ["Bought at", feed ? "" : e.where]].filter(x => x[1]);
+  const kv = [["Type", e.type === "other" && e.otherType ? e.otherType : t[1]], ["Brand", e.brand], ["Strain", e.strain], ["Leaning", e.lean], ["THC", e.thc], ["CBD", e.cbd], ["Tried", fmtDate(e.date)], ["Price", feed ? "" : e.price], ["Bought at", feed ? "" : e.where]].filter(x => x[1]);
   return `<div class="bar"><button class="btn" data-a="close">‹ Back</button><h2></h2>${feed ? (e.author !== S.uid ? `<button class="btn p" data-a="savecopy">Save to mine</button>` : `<button class="btn bad" data-a="unfeed">Remove</button>`) : `<button class="btn" data-a="edit">Edit</button>`}</div>
   <div class="detail"><div class="hero">${img ? `<img src="${esc(img)}" alt="">` : typeIcon(t[0])}</div><div class="dbody">
     ${feed ? authorHTML(e.author, e.store) : ""}<h1>${esc(e.product || e.strain || t[1])}</h1><div class="sub">${esc([e.brand, e.strain].filter(Boolean).join(" · "))}</div>
@@ -828,7 +831,7 @@ function editorHTML(e, isNew) {
   const chipList = (arr, sel, key, neg) => arr.map(x => `<button type="button" class="chip ${neg ? "neg" : ""} ${sel.includes(x) ? "on" : ""}" data-a="chip" data-k="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join("");
   return `<div class="bar"><button class="btn" data-a="${isNew ? "close" : "canceledit"}">Cancel</button><h2>${isNew ? "New entry" : "Edit entry"}</h2><button class="btn p" data-a="save" id="saveBtn">Save</button></div>
   <form id="ef" onsubmit="return false">
-    <fieldset><legend>What is it?</legend><div class="types">${TYPES.map(t => `<button type="button" class="chip ${e.type === t[0] ? "on" : ""}" data-a="type" data-v="${t[0]}">${typeIcon(t[0])}${t[1]}</button>`).join("")}</div>
+    <fieldset><legend>What is it?</legend><div class="types">${TYPES.map(t => `<button type="button" class="chip ${e.type === t[0] ? "on" : ""}" data-a="type" data-v="${t[0]}">${typeIcon(t[0])}${t[1]}</button>`).join("")}</div><div id="otherWrap">${e.type === "other" ? otherHTML(e, false) : ""}</div>
       <label for="f-brand">Brand</label><input class="f" id="f-brand" name="brand" value="${esc(e.brand)}" placeholder="e.g. Cookies" autocomplete="off"><div class="sugg" id="sg-brand"></div>
       <label for="f-strain">Strain</label><input class="f" id="f-strain" name="strain" value="${esc(e.strain)}" placeholder="e.g. Blue Dream" autocomplete="off"><div class="sugg" id="sg-strain"></div>
       <label for="f-product">Product name</label><input class="f" id="f-product" name="product" value="${esc(e.product)}" placeholder="e.g. Blue Dream 3.5g" autocomplete="off"><div class="sugg" id="sg-product"></div>
@@ -847,7 +850,8 @@ function editorHTML(e, isNew) {
 }
 function rateHTML(r) { let h = ""; for (let i = 1; i <= 5; i++) h += `<button type="button" class="${r >= i ? "on" : r >= i - 0.5 ? "half" : ""}" data-a="star" data-v="${i}" aria-label="${i} stars">★</button>`; return h + `<span class="v">${r ? (+r).toFixed(1) : "–"}</span>`; }
 function openEditor(e, isNew) { form = { e: JSON.parse(JSON.stringify(e)), isNew }; openSheet(editorHTML(form.e, isNew)); }
-function readForm() { const f = form.e; for (const k of ["brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
+function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Rosin badder cart, infused honey…" autocomplete="off"></div>`; }
+function readForm() { const f = form.e; for (const k of ["otherType", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
 
 // photos: shrink, then upload to the artifact's asset store (or keep a small copy on this device)
 async function shrink(file, max = 1280, q = 0.82) {
@@ -990,7 +994,13 @@ const A = {
   async modremove() { const p = postOf(cur.e, cur.feed); const c = await choose("Remove this post for good? Pick a reason.", REASONS); if (!c) return; try { await modAct("remove", p.author, p.id, c.v); if (p.author === S.uid) { const m = S.mine.get(p.id); if (m) { m.shared = false; m.pick = false; cacheSave(); } } S.feed.delete(p.author + "/" + p.id); A.close(); render(); toast("Post removed"); } catch (e) { toast("Couldn't remove: " + e.message, 4); } },
   edit() { const e = cur.e; closeSheet(); openEditor(e, false); },
   canceledit() { const id = form.e.id; closeSheet(); const e = S.mine.get(id); if (e) showDetail(e, false); },
-  type(v, b) { form.e.type = v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); },
+  type(v, b) {
+    const was = form.e.type, o = $("#f-otherType"); if (o) form.e.otherType = o.value.trim();
+    form.e.type = v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b));
+    const w = $("#otherWrap"); if (!w) return;
+    if (v === "other" && was !== "other") { w.innerHTML = otherHTML(form.e, true); setTimeout(() => { const i = $("#f-otherType"); if (i) i.focus({ preventScroll: true }); }, 120); }
+    else if (v !== "other") w.innerHTML = "";
+  },
   lean(v, b) { form.e.lean = form.e.lean === v ? "" : v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.v === form.e.lean)); },
   chip(v, b) { const k = b.dataset.k, arr = form.e[k]; const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0); },
   star(v) { v = +v; const r = form.e.rating; form.e.rating = r === v ? v - 0.5 : r === v - 0.5 ? 0 : v; $("#rate").innerHTML = rateHTML(form.e.rating); },
