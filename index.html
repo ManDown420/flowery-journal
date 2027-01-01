@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.3.2</title>
+<title>The Flowery Stash Journal v1.4</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -70,6 +70,7 @@ nav[hidden],.acct[hidden]{display:none}
 .logrow{background:#fff;padding:11px 12px;margin-bottom:6px;font-size:13px;line-height:1.5}
 .logrow b{font-weight:700;color:var(--navy)}
 .logrow .why{color:var(--dim)}
+.logrow .reps{display:block;color:var(--bad);font-size:12px;margin-top:3px}
 .logrow small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
 .acct{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #fff;background:#000;color:#fff;font-weight:700;cursor:pointer;text-transform:uppercase}
 .signin{background:#fff;padding:20px;margin-top:6px}
@@ -360,7 +361,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.3.2";
+const VERSION = "1.4";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -577,10 +578,10 @@ async function modLoad() {
     } else if (M.tab === "staff") {
       const { data, error } = await S.sb.rpc("staff_list", { p_store: st }); if (error) throw error; M.data = data || [];
     } else {
-      let lq = S.sb.from("mod_log").select("id,at,actor,action,post_id,post_author,store,target_user,detail").order("at", { ascending: false }).limit(150);
+      let lq = S.sb.from("mod_log").select("id,at,actor,action,post_id,post_author,store,target_user,detail,reporters,report_reasons").order("at", { ascending: false }).limit(150);
       if (st) lq = lq.eq("store", st);
       const { data, error } = await lq; if (error) throw error; M.data = data || [];
-      await resolveProfiles([...new Set(M.data.flatMap(x => [x.actor, x.target_user, x.post_author]).filter(Boolean))]);
+      await resolveProfiles([...new Set(M.data.flatMap(x => [x.actor, x.target_user, x.post_author, ...(x.reporters || [])]).filter(Boolean))]);
     }
   } catch (e) { M.err = isNet(e) ? "You're offline. Moderation needs a connection." : (e.message || "Couldn't load."); }
   M.loading = false; modRender();
@@ -620,7 +621,7 @@ function modBodyHTML() {
   }
   if (!d.length) return `<p class="mnone">No activity yet.</p>`;
   const verb = { hide: "hid", restore: "restored", remove: "removed", dismiss: "dismissed reports on", store: "moved", role: "changed the role of" };
-  return d.map(x => `<div class="logrow"><b>${esc(pname(x.actor))}</b> ${verb[x.action] || esc(x.action)} ${x.action === "store" || x.action === "role" ? esc(x.detail || "") : `“${esc((x.detail || "").split(" — ")[0] || "a post")}”${x.post_author ? ` by ${esc(pname(x.post_author))}` : ""}${(x.detail || "").includes(" — ") ? ` <span class="why">— ${esc(x.detail.split(" — ").slice(1).join(" — "))}</span>` : ""}`}<small>${esc(when(x.at))}${x.store ? " · " + esc(x.store) : ""}</small></div>`).join("");
+  return d.map(x => `<div class="logrow"><b>${esc(pname(x.actor))}</b> ${verb[x.action] || esc(x.action)} ${x.action === "store" || x.action === "role" ? esc(x.detail || "") : `“${esc((x.detail || "").split(" — ")[0] || "a post")}”${x.post_author ? ` by ${esc(pname(x.post_author))}` : ""}${(x.detail || "").includes(" — ") ? ` <span class="why">— ${esc(x.detail.split(" — ").slice(1).join(" — "))}</span>` : ""}`}${(x.reporters || []).length ? `<span class="reps">⚑ Reported by ${esc(x.reporters.map(pname).join(", "))}${x.report_reasons ? ` (${esc(x.report_reasons)})` : ""}</span>` : ""}<small>${esc(when(x.at))}${x.store ? " · " + esc(x.store) : ""}</small></div>`).join("");
 }
 function modRender() {
   if (!S.modOpen) return;

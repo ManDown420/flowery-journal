@@ -1,6 +1,6 @@
 # The Flowery Staff Stash Journal
 
-Staff journal for products sampled, with a shared team feed. Version 1.3.2.
+Staff journal for products sampled, with a shared team feed. Version 1.4.
 
 Live: https://mandown420.github.io/flowery-journal/
 
@@ -12,3 +12,5 @@ Suggestion list: catalog.js (brands, strains with leaning, known products, namin
 Upgrade for v0.9: run stores.sql once.
 
 Upgrade for v1.0: run moderation.sql once (roles, reports, hidden posts, activity log, staff list). Put your own email on its last line first.
+
+Upgrade for v1.4: run log-reporters.sql once.
