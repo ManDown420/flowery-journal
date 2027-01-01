@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.4</title>
+<title>The Flowery Stash Journal v1.4.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -361,7 +361,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.4";
+const VERSION = "1.4.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -621,7 +621,7 @@ function modBodyHTML() {
   }
   if (!d.length) return `<p class="mnone">No activity yet.</p>`;
   const verb = { hide: "hid", restore: "restored", remove: "removed", dismiss: "dismissed reports on", store: "moved", role: "changed the role of" };
-  return d.map(x => `<div class="logrow"><b>${esc(pname(x.actor))}</b> ${verb[x.action] || esc(x.action)} ${x.action === "store" || x.action === "role" ? esc(x.detail || "") : `“${esc((x.detail || "").split(" — ")[0] || "a post")}”${x.post_author ? ` by ${esc(pname(x.post_author))}` : ""}${(x.detail || "").includes(" — ") ? ` <span class="why">— ${esc(x.detail.split(" — ").slice(1).join(" — "))}</span>` : ""}`}${(x.reporters || []).length ? `<span class="reps">⚑ Reported by ${esc(x.reporters.map(pname).join(", "))}${x.report_reasons ? ` (${esc(x.report_reasons)})` : ""}</span>` : ""}<small>${esc(when(x.at))}${x.store ? " · " + esc(x.store) : ""}</small></div>`).join("");
+  return d.map(x => `<div class="logrow"><b>${esc(pname(x.actor))}</b> ${verb[x.action] || esc(x.action)} ${x.action === "store" || x.action === "role" ? esc(x.detail || "") : `${x.post_author ? (x.post_author === S.uid ? "your" : esc(pname(x.post_author)) + "’s") : "a"} post “${esc((x.detail || "").split(" — ")[0] || "untitled")}”${(x.detail || "").includes(" — ") ? ` <span class="why">— reason: ${esc(x.detail.split(" — ").slice(1).join(" — "))}</span>` : ""}`}${(x.reporters || []).length ? `<span class="reps">⚑ Reported by ${esc(x.reporters.map(pname).join(", "))}${x.report_reasons ? ` (${esc(x.report_reasons)})` : ""}</span>` : ""}<small>${esc(when(x.at))}${x.store ? " · " + esc(x.store) : ""}</small></div>`).join("");
 }
 function modRender() {
   if (!S.modOpen) return;
