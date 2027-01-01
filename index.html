@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.3.1</title>
+<title>The Flowery Stash Journal v1.3.2</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -360,7 +360,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.3.1";
+const VERSION = "1.3.2";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -376,7 +376,7 @@ const NEG = ["Dry mouth", "Dry eyes", "Anxious", "Paranoid", "Dizzy", "Headache"
 // common cannabis terpenes and what they smell like
 const TERPS = [["Myrcene", "earthy, musky"], ["Limonene", "citrus"], ["Caryophyllene", "pepper, spice"], ["Pinene", "pine"], ["Linalool", "floral, lavender"], ["Humulene", "hoppy, woody"], ["Terpinolene", "fresh, herbal"], ["Ocimene", "sweet, herbal"], ["Bisabolol", "chamomile, honey"], ["Nerolidol", "woody, floral"], ["Valencene", "orange"], ["Eucalyptol", "minty, cool"], ["Geraniol", "rose"], ["Farnesene", "green apple"], ["Guaiol", "piney, rosy"], ["Camphene", "damp woods"]].sort((a, b) => a[0].localeCompare(b[0]));
 const TERP_AROMA = Object.fromEntries(TERPS);
-const FLAVORS = ["Earthy", "Pine", "Citrus", "Lemon", "Sweet", "Berry", "Grape", "Tropical", "Diesel", "Skunky", "Spicy", "Pepper", "Woody", "Floral", "Herbal", "Mint", "Vanilla", "Cheese", "Coffee", "Chocolate", "Fruity", "Gassy"].sort((a, b) => a.localeCompare(b));
+const FLAVORS = ["Sour", "Earthy", "Pine", "Citrus", "Lemon", "Sweet", "Berry", "Grape", "Tropical", "Diesel", "Skunky", "Spicy", "Pepper", "Woody", "Floral", "Herbal", "Mint", "Vanilla", "Cheese", "Coffee", "Chocolate", "Fruity", "Gassy"].sort((a, b) => a.localeCompare(b));
 const STRAINS = ["Northern Lights", "Blue Dream", "Durban Poison", "OG Kush", "White Widow", "Granddaddy Purple", "Jack Herer", "Sour Diesel", "GSC", "Gelato", "Wedding Cake", "Gorilla Glue #4", "Pineapple Express", "Green Crack", "Purple Punch", "Zkittlez", "Runtz", "Ice Cream Cake", "Mac 1", "Biscotti", "Apple Fritter", "Lemon Haze", "Super Lemon Haze", "Trainwreck", "AK-47", "Bubba Kush", "Strawberry Cough", "Tangie", "Harlequin", "ACDC", "Cherry Pie", "Do-Si-Dos", "Mimosa", "Animal Mints", "Lava Cake", "Banana Kush", "Chemdawg", "Platinum OG", "Skywalker OG", "Super Silver Haze"];
 
 // ---------------------------------------------------------------- helpers
