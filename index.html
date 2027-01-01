@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.2</title>
+<title>The Flowery Stash Journal v1.2.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -235,6 +235,7 @@ input[type=date].f{color-scheme:light}
 .tchip:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--thc);color:var(--navy);font:700 10px/18px Roboto,Arial,sans-serif;text-align:center}
 .tchip small{font-size:10px;text-transform:none;color:var(--dim);letter-spacing:0}
 .tchip.on small{color:#cfe0f0}
+.pn{font-size:11px;color:var(--dim);letter-spacing:.5px;font-weight:400;margin-left:8px}
 .ttot{float:right;font-size:12px;color:var(--dim);letter-spacing:.5px;font-weight:400;margin-top:6px}
 .tlist2{display:grid;gap:6px}
 .trow2{background:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -356,7 +357,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.2";
+const VERSION = "1.2.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -469,7 +470,7 @@ async function loadMe() {
   if (!res.error) { loadMyReports(); modSetup(); }
   if (!res.error && (!S.me.display_name || !S.hasPw || !S.me.store)) A.account(null, null, true);
 }
-const PRIVATE = ["price", "where"];   // never copied to the community feed
+const PRIVATE = ["price", "where", "privateNote"];   // never copied to the community feed
 // returns true when the change reached the server, false when it's waiting on this phone
 async function saveEntry(e) {
   e.updated = Date.now();
@@ -837,6 +838,7 @@ function detailHTML(e, feed) {
     ${(e.flavors || []).length ? `<div class="sec"><h3>Flavor</h3><div class="chips">${e.flavors.map(x => `<span class="chip on">${esc(x)}</span>`).join("")}</div></div>` : ""}
     ${(e.terps || []).length || e.terpTotal ? `<div class="sec"><h3>Terpenes${e.terpTotal ? `<span class="ttot">${esc(e.terpTotal)} total</span>` : ""}</h3><div class="tlist2">${(e.terps || []).map((x, n) => `<div class="trow2"><b>${n === 0 ? "Top · " : ""}${esc(x)}</b><small>${esc(TERP_AROMA[x] || "")}</small></div>`).join("")}</div></div>` : ""}
     ${e.thoughts ? `<div class="sec"><h3>Thoughts</h3><div class="thoughts">${esc(e.thoughts)}</div></div>` : ""}
+    ${!feed && e.privateNote ? `<div class="sec"><h3>Private note <small class="pn">🔒 Only you</small></h3><div class="thoughts">${esc(e.privateNote)}</div></div>` : ""}
     ${teamHTML(TEAM.get(pkey(e)), e.id)}
     ${e.qr ? `<div class="sec"><h3>Product QR code</h3><div class="qrbox"><img id="qrimg" alt="QR code"><div class="txt">${/^https:\/\//i.test(e.qr) ? `<a href="${esc(e.qr)}" target="_blank" rel="noopener noreferrer">Open link ↗</a><br>` : ""}${esc(e.qr)}</div></div></div>` : ""}
     ${feed ? "" : S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button class="tog ${e.shared ? "on" : ""}" data-a="toggleshare" aria-label="Share"></button></div>
@@ -898,7 +900,7 @@ function editorHTML(e, isNew) {
     <fieldset><legend>Thoughts</legend><textarea class="f" id="f-thoughts" name="thoughts" placeholder="How was it? Would you buy it again?">${esc(e.thoughts)}</textarea></fieldset>
     <fieldset><legend>Photos</legend><div class="pstrip" id="pstrip">${photoStripHTML(e)}</div><div id="photoMsg" style="font-size:12px;color:var(--dim);margin-top:8px">Up to ${MAXP}. Tap a photo to make it the cover.</div></fieldset>
     <fieldset><legend>Product QR code</legend><div class="qrrow"><input class="f" id="f-qr" name="qr" value="${esc(e.qr)}" placeholder="Scan it or paste the code/link" autocomplete="off"><button type="button" class="btn" data-a="scan">📷 Scan</button></div><small style="color:var(--dim)">Scans with your camera, or from a photo of the code if the camera isn't available.</small></fieldset>
-    <fieldset><legend>Private details</legend><div class="grid2"><div><label for="f-price">Price</label><input class="f" id="f-price" name="price" value="${esc(e.price)}" placeholder="$45" inputmode="decimal"></div><div><label for="f-where">Where bought</label><input class="f" id="f-where" name="where" value="${esc(e.where)}" placeholder="Dispensary" autocomplete="off"></div></div><small style="color:var(--dim)">Never shared with the community.</small></fieldset>
+    <fieldset><legend>Private details</legend><div class="grid2"><div><label for="f-price">Price</label><input class="f" id="f-price" name="price" value="${esc(e.price)}" placeholder="$45" inputmode="decimal"></div><div><label for="f-where">Where bought</label><input class="f" id="f-where" name="where" value="${esc(e.where)}" placeholder="Dispensary" autocomplete="off"></div></div><label for="f-privateNote">Note</label><textarea class="f" id="f-privateNote" name="privateNote" rows="3" maxlength="1000" placeholder="Anything just for you: who recommended it, batch number, reminders…" style="min-height:84px">${esc(e.privateNote || "")}</textarea><small style="color:var(--dim)">Never shared with the community.</small></fieldset>
     ${S.mode === "db" ? `<div class="share"><div><b>Share with the community</b><small>Everyone on the team can see it. Price and store stay private.</small></div><button type="button" class="tog ${e.shared ? "on" : ""}" data-a="formshare" aria-label="Share"></button></div>` : ""}
   </form>`;
 }
@@ -923,7 +925,7 @@ function photoStripHTML(e) {
 }
 const setPhotos = list => { form.e.photos = list.slice(0, MAXP); form.e.photo = form.e.photos[0] || ""; $("#pstrip").innerHTML = photoStripHTML(form.e); };
 function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
-function readForm() { const f = form.e; if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "terpTotal", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
+function readForm() { const f = form.e; if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "terpTotal", "privateNote", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
 
 // photos: shrink, then upload to the artifact's asset store (or keep a small copy on this device)
 async function shrink(file, max = 1280, q = 0.82) {
