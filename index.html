@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.4.1</title>
+<title>The Flowery Stash Journal v1.4.2</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -122,7 +122,11 @@ select{background:#fff;border:1px solid var(--line);border-radius:999px;padding:
 .pill{flex:none;border:1px solid #000;background:#fff;border-radius:999px;padding:7px 14px;font-size:12px;cursor:pointer;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
 .pill.on{background:#000;color:#fff}
 .list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-.entry{display:flex;gap:12px;background:var(--card);border:0;border-radius:0;padding:12px;cursor:pointer;text-align:left;width:100%}
+.entry{display:flex;gap:12px;background:var(--card);border:0;border-radius:0;padding:12px;cursor:pointer;text-align:left;width:100%;position:relative}
+.edate{position:absolute;top:10px;right:12px;font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim)}
+.entry .einfo > :first-child{padding-right:84px}
+.entry .author{white-space:nowrap;overflow:hidden;min-width:0}
+.entry .author .astore{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .entry:active{outline:2px solid #000}
 /* community feed: your own posts get a navy edge and a soft blue-gray tile; teammates' posts stay white with a slate edge */
 .entry.mine{background:#e3eaf2;box-shadow:inset 5px 0 0 var(--navy)}
@@ -361,7 +365,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.4.1";
+const VERSION = "1.4.2";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -707,7 +711,7 @@ function entryCard(e, feed) {
   return `<button class="entry${own ? " mine" : feed ? " theirs" : ""}${feed && e.hidden ? " hid" : ""}" data-a="${feed ? "openfeed" : "open"}" data-v="${esc(feed ? e.author + "/" + e.id : e.id)}">
     <div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : typeIcon(t[0])}${photosOf(e).length > 1 ? `<span class="pcount">1/${photosOf(e).length}</span>` : ""}</div>
     <div class="einfo">${author}<b>${esc(e.product || e.strain || t[1])}</b><div class="sub">${esc([e.brand, e.strain && e.product ? e.strain : "", t[1]].filter(Boolean).join(" · "))}</div>
-    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${feed && e.hidden ? `<span class="tag hidtag">Hidden by a moderator</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}<span class="tag">${esc(fmtDate(e.date))}</span></div></div></button>`;
+    <div class="meta">${e.lean ? `<span class="lean ${esc(e.lean)}">${esc(e.lean)}</span>` : ""}${e.rating ? `<span class="stars">${starsTxt(e.rating)}</span>` : ""}${feed && e.hidden ? `<span class="tag hidtag">Hidden by a moderator</span>` : ""}${e.pick && (feed || e.shared) ? `<span class="tag pick">★ Staff pick</span>` : ""}${teamTag(e)}${!feed && e.shared ? `<span class="tag">🌎 shared</span>` : ""}${!feed && pending(e.id) ? `<span class="tag">⏳ not synced</span>` : ""}</div></div><span class="edate">${esc(fmtDate(e.date))}</span></button>`;
 }
 const hadTooBtn = a => `<button class="btn p hadtoo" data-a="${a}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>I've had this too</button><p class="hadhint">Starts your own post with the product details filled in.</p>`;
 // a new post with just the product facts; your own rating, effects, flavors and thoughts stay empty
