@@ -1,6 +1,6 @@
 # The Flowery Staff Stash Journal
 
-Staff journal for products sampled, with a shared team feed. Version 1.4.4.
+Staff journal for products sampled, with a shared team feed. Version 1.4.5.
 
 Live: https://mandown420.github.io/flowery-journal/
 
