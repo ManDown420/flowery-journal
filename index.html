@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.5</title>
+<title>The Flowery Stash Journal v1.5.1</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -384,7 +384,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.5";
+const VERSION = "1.5.1";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -977,7 +977,7 @@ const CANNABINOIDS = ["THCA", "Delta-9 THC", "Delta-8 THC", "THCV", "CBDA", "CBG
 const ROWKIND = { cannabinoids: { list: "cannaList", ph: "e.g. CBG", opts: () => CANNABINOIDS }, terpPcts: { list: "terpList", ph: "e.g. Myrcene", opts: () => TERPS.map(t => t[0]) } };
 function rowsHTML(kind, e) {
   const k = ROWKIND[kind], rows = e[kind] || [];
-  return `<datalist id="${k.list}">${k.opts().map(o => `<option value="${esc(o)}">`).join("")}</datalist>` + rows.map((r, n) => `<div class="crow"><input class="f rname" data-kind="${kind}" data-i="${n}" list="${k.list}" value="${esc(r.name || "")}" placeholder="${k.ph}" autocomplete="off"><input class="f rpct" data-kind="${kind}" data-i="${n}" value="${esc(r.pct || "")}" placeholder="%" inputmode="decimal" autocomplete="off"><span class="pctsign">%</span><button type="button" class="rdel" data-a="delrow" data-v="${kind}:${n}" aria-label="Remove">✕</button></div>`).join("");
+  return rows.map((r, n) => `<div class="crow"><input class="f rname" id="rn-${kind}-${n}" data-kind="${kind}" data-i="${n}" value="${esc(r.name || "")}" placeholder="${k.ph}" autocomplete="off" autocapitalize="words"><input class="f rpct" data-kind="${kind}" data-i="${n}" value="${esc(r.pct || "")}" placeholder="%" inputmode="decimal" autocomplete="off"><span class="pctsign">%</span><button type="button" class="rdel" data-a="delrow" data-v="${kind}:${n}" aria-label="Remove">✕</button></div><div class="sugg" id="sg-rn-${kind}-${n}"></div>`).join("");
 }
 const cleanPct = v => String(v || "").replace(/%/g, "").trim();
 function syncRows(kind) {
@@ -985,6 +985,14 @@ function syncRows(kind) {
   const rows = [];
   document.querySelectorAll(`#sheet .rname[data-kind="${kind}"]`).forEach(inp => { const p = document.querySelector(`#sheet .rpct[data-kind="${kind}"][data-i="${inp.dataset.i}"]`); rows.push({ name: inp.value.trim(), pct: cleanPct(p && p.value) }); });
   form.e[kind] = rows;
+}
+function showRowSugg(inp) {
+  const box = $("#sg-" + inp.id); if (!box) return;
+  const t = inp.value.trim().toLowerCase(), used = new Set([...document.querySelectorAll(`#sheet .rname[data-kind="${inp.dataset.kind}"]`)].filter(x => x !== inp).map(x => x.value.trim().toLowerCase()));
+  const list = ROWKIND[inp.dataset.kind].opts().filter(o => !used.has(o.toLowerCase()) && o.toLowerCase() !== t && (!t || o.toLowerCase().includes(t)))
+    .sort((a, b) => t ? (b.toLowerCase().startsWith(t) - a.toLowerCase().startsWith(t)) || a.localeCompare(b) : 0);   // empty box: most common first
+  box.innerHTML = list.slice(0, 5).map(o => `<button type="button" class="sg" data-a="rowsugg" data-v="${esc(inp.id)}" data-x="${esc(o)}">${esc(o)}</button>`).join("");
+  setTimeout(() => liftField(inp), 0);
 }
 function drawRows(kind) { const box = $(kind === "cannabinoids" ? "#cannaRows" : "#terpRows"); if (box) box.innerHTML = rowsHTML(kind, form.e); }
 function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
@@ -1148,6 +1156,7 @@ const A = {
   },
   lean(v, b) { form.e.lean = form.e.lean === v ? "" : v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.v === form.e.lean)); },
   addrow(kind) { syncRows(kind); (form.e[kind] = form.e[kind] || []).push({ name: "", pct: "" }); drawRows(kind); const l = [...document.querySelectorAll(`#sheet .rname[data-kind="${kind}"]`)].pop(); if (l) l.focus(); },
+  rowsugg(id, b) { const inp = $("#" + id); if (!inp) return; inp.value = b.dataset.x; $("#sg-" + id).innerHTML = ""; const p = document.querySelector(`#sheet .rpct[data-kind="${inp.dataset.kind}"][data-i="${inp.dataset.i}"]`); if (p) p.focus(); },
   delrow(v) { const [kind, n] = v.split(":"); syncRows(kind); form.e[kind].splice(+n, 1); drawRows(kind); },
   chip(v, b) { const k = b.dataset.k, arr = form.e[k] || (form.e[k] = []); const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0);
     if (k === "terps") document.querySelectorAll('#sheet [data-k="terps"]').forEach(c => c.dataset.n = arr.indexOf(c.dataset.v) + 1 || ""); },   // number terpenes in the order tapped
@@ -1299,7 +1308,7 @@ function showSugg(f) {
 }
 document.addEventListener("focusin", ev => { if (ev.target.id === "f-product") showSugg("product"); });
 // keep a field with suggestions near the top of the screen so the list isn't hidden behind the keyboard
-const SUGG_FIELD = /^f-(brand|product|strain|otherType)$/;
+const SUGG_FIELD = /^(f-(brand|product|strain|otherType)|rn-.+)$/;
 function liftField(inp) {
   const sh = $("#sheet"); if (!sh || sh.classList.contains("hide") || document.activeElement !== inp) return;
   const bar = sh.querySelector(".bar"), lab = inp.previousElementSibling && inp.previousElementSibling.tagName === "LABEL" ? inp.previousElementSibling : inp;
@@ -1318,8 +1327,9 @@ document.addEventListener("focusout", ev => {
 if (window.visualViewport) visualViewport.addEventListener("resize", () => { const a = document.activeElement; if (a && SUGG_FIELD.test(a.id || "")) liftField(a); });
 document.addEventListener("change", ev => { if (ev.target.id === "modStore") { M.store = ev.target.value; modLoad(); } });
 document.addEventListener("pointerdown", ev => { if (ev.target.closest(".sg")) ev.preventDefault(); });   // keep the keyboard up while tapping a suggestion
-document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) setTimeout(() => { const b = $("#sg-" + m[1]); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
-document.addEventListener("input", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); });
+document.addEventListener("focusout", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""), id = m ? m[1] : /^rn-/.test(ev.target.id || "") ? ev.target.id : ""; if (id) setTimeout(() => { const b = $("#sg-" + id); if (b && document.activeElement !== ev.target) b.innerHTML = ""; }, 250); });
+document.addEventListener("input", ev => { const m = /^f-(brand|product|strain|otherType)$/.exec(ev.target.id || ""); if (m) showSugg(m[1]); else if (/^rn-/.test(ev.target.id || "")) showRowSugg(ev.target); });
+document.addEventListener("focusin", ev => { if (/^rn-/.test(ev.target.id || "")) showRowSugg(ev.target); });
 document.addEventListener("input", ev => { if (ev.target.id === "q") { q = ev.target.value; const w = $("#listWrap"); if (w) w.innerHTML = listHTML(); } });
 document.addEventListener("change", ev => { if (ev.target.id === "sort") { sort = ev.target.value; render(); } });
 document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "em") A.sendlink(); if (ev.key === "Enter" && ev.target.id === "code") A.vcode(); if (ev.key === "Enter" && (ev.target.id === "lpw" || ev.target.id === "lid")) { ev.preventDefault(); A.pwlogin(); } });
