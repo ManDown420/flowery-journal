@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Flowery Stash Journal v1.5.2</title>
+<title>The Flowery Stash Journal v1.5.3</title>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -344,14 +344,14 @@ small{font-size:11px}
 .otherf{margin-top:12px}
 .otherf.anim{animation:sOpen .45s cubic-bezier(.2,.9,.25,1) both}
 .otherf.anim input{animation:sRing 1.1s .45s ease-out 2}
-.crow.anim{animation:sOpen .45s cubic-bezier(.2,.9,.25,1) both}
-.crow.anim .rname{animation:sRing 1.1s .45s ease-out 2}
+.crow.pre{opacity:0}
+.crow.pre + .sugg{visibility:hidden}
 .search.anim input{animation:sRing 1.1s .45s ease-out 2}
 @keyframes sOpen{from{opacity:0;transform:translateY(-10px);clip-path:inset(0 0 0 88% round 999px)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 0)}}
 @keyframes sRing{0%{box-shadow:0 0 0 0 rgba(42,199,207,.75)}100%{box-shadow:0 0 0 10px rgba(42,199,207,0)}}
 .iconbtn svg{transition:transform .3s}
 .iconbtn.on svg{transform:rotate(90deg)}
-@media (prefers-reduced-motion:reduce){.search.anim,.search.anim input,.otherf.anim,.otherf.anim input,.crow.anim,.crow.anim .rname{animation:none}}
+@media (prefers-reduced-motion:reduce){.search.anim,.search.anim input,.otherf.anim,.otherf.anim input{animation:none}}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .iconbtn svg{width:22px;height:22px}
 .iconbtn.on{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #000}
@@ -386,7 +386,7 @@ small{font-size:11px}
 <script src="catalog.js"></script>
 <script>
 "use strict";
-const VERSION = "1.5.2";
+const VERSION = "1.5.3";
 const SB_URL = "https://votesrlmngfytyyyedcv.supabase.co";
 const SB_KEY = "sb_publishable__-QSPh8SOQjuEbIzpM2heA_DPh3Lyq2";   // publishable key: safe in the page; the database rules do the protecting
 // ---------------------------------------------------------------- vocab
@@ -996,6 +996,13 @@ function showRowSugg(inp) {
   box.innerHTML = list.slice(0, 5).map(o => `<button type="button" class="sg" data-a="rowsugg" data-v="${esc(inp.id)}" data-x="${esc(o)}">${esc(o)}</button>`).join("");
   setTimeout(() => liftField(inp), 0);
 }
+// same opening as the search bar: grow from the right, slide down, then a teal ring pulses twice
+function openAnim(el, ringEl) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !el.animate) return;
+  const an = el.animate([{ opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 0 88% round 999px)" }, { opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 0)" }], { duration: 500, easing: "cubic-bezier(.2,.9,.25,1)" });
+  setTimeout(() => { if (an.playState !== "finished" && !(an.currentTime > 0)) an.cancel(); }, 900);   // never leave the row hidden if the browser didn't run it
+  if (ringEl) ringEl.animate([{ boxShadow: "0 0 0 0 rgba(42,199,207,.75)" }, { boxShadow: "0 0 0 10px rgba(42,199,207,0)" }], { duration: 1100, delay: 500, iterations: 2, easing: "ease-out" });
+}
 function drawRows(kind) { const box = $(kind === "cannabinoids" ? "#cannaRows" : "#terpRows"); if (box) box.innerHTML = rowsHTML(kind, form.e); }
 function otherHTML(e, anim) { return `<div class="otherf${anim ? " anim" : ""}"><label for="f-otherType">Tell us what it is</label><input class="f" id="f-otherType" name="otherType" maxlength="60" value="${esc(e.otherType || "")}" placeholder="e.g. Moon rocks, infused honey…" autocomplete="off"><div class="sugg" id="sg-otherType"></div></div>`; }
 function readForm() { const f = form.e; for (const kd of ["cannabinoids", "terpPcts"]) { syncRows(kd); f[kd] = (f[kd] || []).filter(r => r.name); } (f.terpPcts || []).forEach(r => { const m = TERPS.find(t => t[0].toLowerCase() === r.name.toLowerCase()); if (m) r.name = m[0]; if (!(f.terps || (f.terps = [])).includes(r.name)) f.terps.push(r.name); }); if (Array.isArray(f.photos)) { f.photos = f.photos.filter(okImg).slice(0, MAXP); f.photo = f.photos[0] || ""; } for (const k of ["otherType", "terpTotal", "privateNote", "brand", "product", "strain", "thc", "cbd", "date", "thoughts", "qr", "price", "where"]) { const el = document.getElementById("f-" + k); if (el) f[k] = el.value.trim().slice(0, k === "thoughts" ? 4000 : 200); } return f; }
@@ -1157,7 +1164,9 @@ const A = {
     else if (v !== "other") w.innerHTML = "";
   },
   lean(v, b) { form.e.lean = form.e.lean === v ? "" : v; b.parentElement.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c.dataset.v === form.e.lean)); },
-  addrow(kind) { syncRows(kind); (form.e[kind] = form.e[kind] || []).push({ name: "", pct: "" }); drawRows(kind); const l = [...document.querySelectorAll(`#sheet .rname[data-kind="${kind}"]`)].pop(); if (l) { l.closest(".crow").classList.add("anim"); l.focus({ preventScroll: true }); } },
+  addrow(kind) { syncRows(kind); (form.e[kind] = form.e[kind] || []).push({ name: "", pct: "" }); drawRows(kind); const l = [...document.querySelectorAll(`#sheet .rname[data-kind="${kind}"]`)].pop(); if (l) { const row = l.closest(".crow"); row.classList.add("pre"); l.focus({ preventScroll: true });
+      // wait for the keyboard and the scroll to settle, then play the opening animation where the row ends up
+      setTimeout(() => { liftField(l); row.classList.remove("pre"); openAnim(row, l); }, 380); } },
   rowsugg(id, b) { const inp = $("#" + id); if (!inp) return; inp.value = b.dataset.x; $("#sg-" + id).innerHTML = ""; const p = document.querySelector(`#sheet .rpct[data-kind="${inp.dataset.kind}"][data-i="${inp.dataset.i}"]`); if (p) p.focus(); },
   delrow(v) { const [kind, n] = v.split(":"); syncRows(kind); form.e[kind].splice(+n, 1); drawRows(kind); },
   chip(v, b) { const k = b.dataset.k, arr = form.e[k] || (form.e[k] = []); const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); b.classList.toggle("on", i < 0);
